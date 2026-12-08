@@ -70,6 +70,10 @@
   const activeAlertsTotal = $derived(
     store.kpi ? store.kpi.alerts.active.P1 + store.kpi.alerts.active.P2 + store.kpi.alerts.active.P3 : null
   );
+  const lastIngestAt = $derived(store.kpi?.items.last_ingest_at ?? null);
+  const ingestTimeFormat = new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai', dateStyle: 'medium', timeStyle: 'short'
+  });
   const selectedItemId = $derived(inspector.open && inspector.subject?.kind === 'item' ? inspector.subject.id : null);
 </script>
 
@@ -77,7 +81,10 @@
   <header class="page-head">
     <div class="page-head__titles">
       <h1>实时热点脉冲</h1>
-      <p class="page-head__subtitle">汇聚全网主流资讯与社交热榜动态，实时追踪热度跃升与多维舆情信号</p>
+      <p class="page-head__subtitle">采集任务独立运行，刷新视图只读取已入库数据。</p>
+      <p class="text-xs text-3">
+        最近入库（北京时间）：{#if lastIngestAt}<time datetime={lastIngestAt}>{ingestTimeFormat.format(new Date(lastIngestAt))}</time>{:else}暂无数据{/if}
+      </p>
     </div>
 
     <div class="cluster">
@@ -85,9 +92,9 @@
         bind:checked={store.followLive}
         label={store.followLive ? '实时自动同步' : '视图已锁定'}
       />
-      <Button compact onclick={() => void store.mergePending()} aria-label="手动同步最新榜单">
+      <Button compact onclick={() => void store.mergePending()} aria-label="刷新视图，读取已入库榜单">
         <Icon name="refresh" size={14} />
-        <span>刷新</span>
+        <span>刷新视图</span>
       </Button>
     </div>
   </header>
