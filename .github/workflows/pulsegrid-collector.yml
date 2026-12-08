@@ -5,8 +5,6 @@ on:
     # Two explicit UTC schedules; keep the existing 30-minute interval.
     - cron: '11 * * * *'
     - cron: '41 * * * *'
-    # Temporary real schedule probe: Dec 9 00:20 Beijing = Dec 8 16:20 UTC.
-    - cron: '20 16 8 12 *'
   workflow_dispatch:
 
 permissions:
