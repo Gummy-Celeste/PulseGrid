@@ -122,7 +122,7 @@ PULSEGRID_HMAC_SECRET=<与 Worker INGEST_HMAC_SECRET 一致的密钥>
 
 ### 3.5 GitHub Actions 定时爬虫
 
-`.github/workflows/crawler-cron.yml` 每 30 分钟运行一次，并支持手动触发。到 GitHub 仓库 **Settings → Secrets and variables → Actions → New repository secret** 新建：
+`.github/workflows/pulsegrid-collector.yml` 每 30 分钟计划执行一次（每小时 :11、:41），并支持手动触发。到 GitHub 仓库 **Settings → Secrets and variables → Actions → New repository secret** 新建：
 - `PULSEGRID_API_BASE`：Worker 根地址，例如 `https://pulsegrid-api.<your-subdomain>.workers.dev`，不要加 `/api`。
 - `PULSEGRID_HMAC_SECRET`：Worker 上配置的 `INGEST_HMAC_SECRET`。
 
