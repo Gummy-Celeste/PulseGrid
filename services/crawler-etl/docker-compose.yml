@@ -1,0 +1,25 @@
+name: pulsegrid-etl
+
+services:
+  crawler-etl:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pulsegrid-crawler-etl
+    restart: unless-stopped
+    env_file:
+      - path: ../../.env
+        required: false
+    environment:
+      PULSEGRID_API_BASE: ${PULSEGRID_API_BASE:?Set PULSEGRID_API_BASE in .env}
+      PULSEGRID_HMAC_SECRET: ${PULSEGRID_HMAC_SECRET:?Set PULSEGRID_HMAC_SECRET in .env}
+      CRAWL_CONCURRENCY: ${CRAWL_CONCURRENCY:-12}
+      CRAWL_TARGET_ITEMS: ${CRAWL_TARGET_ITEMS:-5200}
+      CRAWL_STATE_DIR: /data/state
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - crawler_state:/data
+
+volumes:
+  crawler_state:

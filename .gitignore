@@ -1,0 +1,40 @@
+node_modules/
+.svelte-kit/
+build/
+dist/
+.wrangler/
+**/.wrangler/
+.wrangler-*.log
+wrangler-*.log
+.dev.vars
+**/.dev.vars
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.secret
+*.secrets
+
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.ruff_cache/
+.pytest_cache/
+*.egg-info/
+
+# crawler runtime state (large, reproducible)
+services/crawler-etl/data/
+!services/crawler-etl/data/.gitkeep
+
+# benchmark / export outputs (committed manually when attaching to report)
+scripts/benchmark/out/
+scripts/export/out/
+
+.DS_Store
+Thumbs.db
+*.log
