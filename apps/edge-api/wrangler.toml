@@ -104,7 +104,7 @@ workers_dev = true
 
 [env.production.vars]
 ENVIRONMENT = "production"
-CORS_ORIGINS = "https://pulsegrid-bkn.pages.dev,https://0f76eba3.pulsegrid-bkn.pages.dev"
+CORS_ORIGINS = "https://gummy.dpdns.org,https://www.gummy.dpdns.org,https://pulsegrid-bkn.pages.dev,https://0f76eba3.pulsegrid-bkn.pages.dev"
 INGEST_MAX_SKEW_SECONDS = "300"
 INGEST_MAX_ITEMS = "35"
 CACHE_TTL_HOT_BOARD = "30"

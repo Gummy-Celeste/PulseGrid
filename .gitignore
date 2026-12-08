@@ -12,6 +12,7 @@ wrangler-*.log
 .env
 .env.*
 !.env.example
+!apps/web/.env.production
 *.pem
 *.key
 *.p12
