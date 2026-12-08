@@ -2,8 +2,9 @@ name: PulseGrid crawler
 
 on:
   schedule:
-    # UTC，避开整点和半点的调度高峰。 
-    - cron: '11,41 * * * *'
+    # Two explicit UTC schedules; keep the existing 30-minute interval.
+    - cron: '11 * * * *'
+    - cron: '41 * * * *'
   workflow_dispatch:
 
 permissions:
