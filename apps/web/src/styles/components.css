@@ -1,0 +1,416 @@
+﻿/* ═══════════════════════════════════════════════════════════════════════════
+   PulseGrid · components.css — Apple × Google 原子控件样式系统
+   · 彻底解决按钮对比度冲突：主按钮统一为 #0071E3 苹果蓝 + #FFFFFF 纯白文字（<a> 与 <button> 一致）
+   · 苹果级圆角灰底槽 + 纯白悬浮滑块分段器（SegmentedControl）
+   · macOS 侧栏导航项 + 柔和状态徽标
+   ═══════════════════════════════════════════════════════════════════════════ */
+@layer components {
+  /* ── 1 · Button（<a> 与 <button> 100% 视觉与对比度一致） ──────────────── */
+  .btn,
+  a.btn {
+    --_bg: var(--bg-surface);
+    --_bg-hover: var(--surface-2);
+    --_bg-active: var(--surface-3);
+    --_fg: var(--ink-1);
+    --_bd: var(--line-2);
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-block-size: var(--hit-min);
+    min-inline-size: var(--hit-min);
+    padding-inline: var(--sp-4);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-medium);
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none !important;
+    color: var(--_fg) !important;
+    background: var(--_bg);
+    border: var(--hairline) solid var(--_bd);
+    border-radius: var(--radius-2);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    user-select: none;
+  }
+  .btn:hover:not(:disabled),
+  a.btn:hover {
+    background: var(--_bg-hover);
+    text-decoration: none !important;
+  }
+  .btn:active:not(:disabled),
+  a.btn:active {
+    background: var(--_bg-active);
+  }
+  .btn:disabled {
+    opacity: 0.45;
+  }
+
+  /* 主按钮 & 强调按钮：统一 Apple System Blue 底 + 纯白高对比文字 */
+  .btn--primary,
+  a.btn--primary,
+  .btn--accent,
+  a.btn--accent {
+    --_bg: var(--accent);
+    --_bg-hover: var(--accent-hover);
+    --_bg-active: var(--accent-active);
+    --_fg: #ffffff;
+    --_bd: transparent;
+    box-shadow: 0 1px 2px rgba(0, 113, 227, 0.22);
+  }
+
+  .btn--ghost,
+  a.btn--ghost {
+    --_bg: transparent;
+    --_bg-hover: var(--bg-control);
+    --_bg-active: var(--bg-control-hover);
+    --_bd: transparent;
+    box-shadow: none;
+  }
+
+  .btn--compact,
+  a.btn--compact {
+    min-block-size: var(--hit-compact);
+    padding-inline: 0.875rem;
+    font-size: var(--fs-sm);
+    border-radius: 8px;
+  }
+  .btn--icon,
+  a.btn--icon {
+    padding-inline: 0;
+    inline-size: var(--hit-min);
+  }
+  .btn--compact.btn--icon,
+  a.btn--compact.btn--icon {
+    inline-size: var(--hit-compact);
+    min-inline-size: var(--hit-compact);
+  }
+
+  /* ── 2 · Badge（来源徽标 / 状态胶囊） ─────────────────────────────────── */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.325rem;
+    block-size: 1.375rem;
+    padding-inline: 0.5rem;
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-medium);
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--ink-2);
+    background: var(--bg-control);
+    border-radius: var(--radius-1);
+  }
+  .badge--outline {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--line-2);
+  }
+
+  .badge--source::before {
+    content: "";
+    inline-size: 0.425rem;
+    block-size: 0.425rem;
+    background: var(--_plat, var(--ink-3));
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .badge[data-plat="1"] { --_plat: var(--plat-1); }
+  .badge[data-plat="2"] { --_plat: var(--plat-2); }
+  .badge[data-plat="3"] { --_plat: var(--plat-3); }
+  .badge[data-plat="4"] { --_plat: var(--plat-4); }
+  .badge[data-plat="5"] { --_plat: var(--plat-5); }
+  .badge[data-plat="6"] { --_plat: var(--plat-6); }
+  .badge[data-plat="7"] { --_plat: var(--plat-7); }
+  .badge[data-plat="8"] { --_plat: var(--plat-8); }
+  .badge[data-plat="9"] { --_plat: var(--plat-9); }
+
+  /* 严重等级徽章 P1 / P2 / P3（柔和语义底色 + 高对比文字） */
+  .sev {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 2.125rem;
+    block-size: 1.375rem;
+    padding-inline: 0.375rem;
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-semibold);
+    border-radius: var(--radius-1);
+    color: var(--_sev-ink);
+    background: var(--_sev-soft);
+  }
+  .sev[data-level="P1"] { --_sev-ink: var(--sev-p1-ink); --_sev-soft: var(--sev-p1-soft); }
+  .sev[data-level="P2"] { --_sev-ink: var(--sev-p2-ink); --_sev-soft: var(--sev-p2-soft); }
+  .sev[data-level="P3"] { --_sev-ink: var(--sev-p3-ink); --_sev-soft: var(--sev-p3-soft); }
+
+  /* ── 3 · SegmentedControl（苹果弹簧悬浮滑块分段器，绝不挤压溢出） ────── */
+  .segmented {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    justify-self: start;
+    gap: 2px;
+    padding: 3px;
+    min-block-size: calc(1.875rem + 6px);
+    background: var(--bg-control);
+    border-radius: 10px;
+    isolation: isolate;
+    max-inline-size: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .segmented::-webkit-scrollbar {
+    display: none;
+  }
+  .segmented__indicator {
+    position: absolute;
+    inset-block: 3px;
+    inset-inline-start: 0;
+    inline-size: var(--_w, 0px);
+    transform: translate3d(var(--_x, 0px), 0, 0);
+    background: var(--bg-thumb);
+    box-shadow: var(--shadow-thumb);
+    border-radius: 7.5px;
+    z-index: -1;
+    pointer-events: none;
+    transition:
+      transform 260ms var(--ease-spring),
+      inline-size 260ms var(--ease-spring);
+  }
+  .segmented[data-ready="false"] .segmented__indicator {
+    transition: none;
+  }
+  .segmented__item {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-block-size: 1.875rem;
+    padding-inline: 0.875rem; /* 14px 水平内边距，严防撞边 */
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-medium);
+    color: var(--ink-2);
+    border-radius: 7.5px;
+    white-space: nowrap;
+    user-select: none;
+    transition: color var(--dur-fast) var(--ease-standard);
+  }
+  .segmented__item:hover {
+    color: var(--ink-1);
+  }
+  .segmented__item[aria-checked="true"],
+  .segmented__item[aria-selected="true"] {
+    color: var(--ink-1);
+    font-weight: var(--fw-semibold);
+  }
+
+  /* ── 4 · macOS Sequoia 侧边栏导航项 ───────────────────────────────────── */
+  .nav-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-block-size: 2.5rem;
+    padding-inline: 0.75rem;
+    font-size: var(--fs-md);
+    font-weight: var(--fw-medium);
+    color: var(--ink-2);
+    text-decoration: none !important;
+    border-radius: var(--radius-2);
+    transition:
+      background-color var(--dur-instant) var(--ease-standard),
+      color var(--dur-instant) var(--ease-standard);
+  }
+  .nav-item:hover {
+    background: var(--bg-control);
+    color: var(--ink-1);
+  }
+  .nav-item[aria-current="page"] {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: var(--fw-semibold);
+  }
+
+  /* ── 5 · Google 风格圆角筛选芯片（Filter Chips） ──────────────────────── */
+  .filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-block-size: 2.125rem;
+    padding-inline: 0.85rem;
+    border: var(--hairline) solid var(--line-1);
+    border-radius: var(--radius-full);
+    background: var(--bg-surface);
+    color: var(--ink-2);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-medium);
+    white-space: nowrap;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    transition:
+      background-color var(--dur-instant) var(--ease-standard),
+      color var(--dur-instant) var(--ease-standard),
+      border-color var(--dur-instant) var(--ease-standard);
+  }
+  .filter-chip:hover {
+    background: var(--surface-2);
+    color: var(--ink-1);
+  }
+  .filter-chip[aria-pressed="true"] {
+    background: var(--accent-chip);
+    color: var(--accent);
+    border-color: rgba(0, 113, 227, 0.24);
+    font-weight: var(--fw-semibold);
+  }
+
+  /* ── 6 · Google 风格全圆角胶囊搜索输入框 ──────────────────────────────── */
+  .pill-input {
+    min-block-size: 2.25rem;
+    padding-inline: 1rem;
+    background: var(--bg-surface);
+    border: var(--hairline) solid var(--line-2);
+    border-radius: var(--radius-full);
+    font-size: var(--fs-sm);
+    color: var(--ink-1);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    transition:
+      border-color var(--dur-fast) var(--ease-standard),
+      box-shadow var(--dur-fast) var(--ease-standard);
+  }
+  .pill-input:focus-visible {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+
+  /* ── 7 · Skeleton 骨架屏 ──────────────────────────────────────────────── */
+  .skeleton {
+    display: block;
+    background: var(--bg-control);
+    border-radius: var(--radius-1);
+    min-block-size: 0.75rem;
+  }
+  .skeleton--text { block-size: 0.875em; }
+  .skeleton--row  {
+    block-size: var(--row-h);
+    border-radius: 0;
+    background: transparent;
+    border-block-end: var(--hairline) solid var(--line-1);
+  }
+
+  /* ── 8 · MetricCard（圆润白卡 + tabular-nums 大数字） ─────────────────── */
+  .metric {
+    display: grid;
+    gap: var(--sp-2);
+    align-content: space-between;
+    min-block-size: 7.25rem;
+    padding: var(--sp-5) var(--sp-6);
+    background: var(--bg-surface);
+    border-radius: var(--radius-3);
+    box-shadow: var(--shadow-card);
+  }
+  .metric__label {
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-medium);
+    color: var(--ink-2);
+  }
+  .metric__value {
+    font-family: var(--font-sans);
+    font-size: var(--fs-kpi);
+    font-weight: var(--fw-bold);
+    line-height: var(--lh-tight);
+    letter-spacing: -0.028em;
+    color: var(--ink-1);
+    font-variant-numeric: tabular-nums;
+  }
+  .metric__delta {
+    font-size: var(--fs-xs);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-3);
+  }
+  .metric__delta[data-dir="up"]   { color: var(--signal-up); }
+  .metric__delta[data-dir="down"] { color: var(--signal-down); }
+
+  /* ── 9 · 趋势增幅标签与三段情感极性条 ─────────────────────────────────── */
+  .delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-medium);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-3);
+  }
+  .delta[data-dir="up"]   { color: var(--signal-up); }
+  .delta[data-dir="down"] { color: var(--signal-down); }
+
+  .senti {
+    display: flex;
+    inline-size: 100%;
+    block-size: 5px;
+    gap: 1.5px;
+    border-radius: var(--radius-full);
+    overflow: clip;
+    background: var(--bg-control);
+  }
+  .senti > i { display: block; block-size: 100%; }
+  .senti > i:nth-child(1) { background: var(--senti-neg); flex: var(--neg, 1); }
+  .senti > i:nth-child(2) { background: var(--senti-neu); flex: var(--neu, 1); }
+  .senti > i:nth-child(3) { background: var(--senti-pos); flex: var(--pos, 1); }
+
+  /* ── 10 · LiveUpdateBanner 非侵入式苹果蓝胶囊提示 ─────────────────────── */
+  .live-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    min-block-size: 2.25rem;
+    padding-inline: var(--sp-4);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-medium);
+    font-variant-numeric: tabular-nums;
+    color: #ffffff;
+    background: var(--accent);
+    border-radius: var(--radius-full);
+    box-shadow: 0 6px 20px rgba(0, 113, 227, 0.28);
+  }
+  .live-pill::before {
+    content: "";
+    inline-size: 0.45rem;
+    block-size: 0.45rem;
+    border-radius: 50%;
+    background: #ffffff;
+  }
+  .live-pill:hover {
+    background: var(--accent-hover);
+  }
+
+  /* 实时同步呼吸指示点 */
+  .dot {
+    display: inline-block;
+    inline-size: 0.475rem;
+    block-size: 0.475rem;
+    border-radius: 50%;
+    background: var(--ink-3);
+    flex-shrink: 0;
+  }
+  .dot[data-state="live"]   { background: var(--signal-online); }
+  .dot[data-state="paused"] { background: var(--sev-p2); }
+  .dot[data-state="error"]  { background: var(--sev-p1); }
+
+  /* 演练提示横幅（柔和琥珀胶囊卡片，清晰隔离而不刺眼） */
+  .sim-banner {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: var(--sp-2) var(--sp-4);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-medium);
+    color: var(--ink-1);
+    background: var(--sev-p2-soft);
+    border: var(--hairline) solid rgba(255, 149, 0, 0.35);
+    border-radius: var(--radius-2);
+  }
+}

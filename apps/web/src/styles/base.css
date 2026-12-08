@@ -1,0 +1,146 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   PulseGrid · base.css — 元素级排印、柔和蓝光焦点环、表单控件与等宽数字
+   ═══════════════════════════════════════════════════════════════════════════ */
+@layer base {
+  html {
+    background: var(--bg-canvas);
+    color: var(--ink-1);
+    accent-color: var(--accent);
+    color-scheme: light dark;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: var(--fs-md);
+    font-weight: var(--fw-regular);
+    background: var(--bg-canvas);
+    color: var(--ink-1);
+    font-synthesis: none;
+    letter-spacing: -0.006em;
+  }
+
+  h1, h2, h3, h4 {
+    font-weight: var(--fw-semibold);
+    line-height: var(--lh-tight);
+    letter-spacing: var(--ls-tight);
+    color: var(--ink-1);
+  }
+  h1 { font-size: var(--fs-2xl); font-weight: var(--fw-bold); }
+  h2 { font-size: var(--fs-xl); }
+  h3 { font-size: var(--fs-lg); }
+  h4 { font-size: var(--fs-md); }
+
+  :lang(zh) { line-break: strict; word-break: normal; }
+
+  small { font-size: var(--fs-xs); color: var(--ink-2); }
+  strong, b { font-weight: var(--fw-semibold); }
+
+  a {
+    color: inherit;
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    text-decoration-color: var(--line-2);
+  }
+  a:hover { text-decoration-color: currentColor; }
+
+  code, kbd, samp, pre {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    font-variant-numeric: tabular-nums;
+  }
+  pre {
+    overflow-x: auto;
+    padding: var(--sp-4);
+    background: var(--surface-1);
+    border: var(--hairline) solid var(--line-1);
+    border-radius: var(--radius-2);
+    line-height: var(--lh-snug);
+  }
+  kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 1.375rem;
+    block-size: 1.3rem;
+    padding-inline: 0.375rem;
+    border: var(--hairline) solid var(--line-2);
+    border-radius: 5px;
+    background: var(--bg-surface);
+    color: var(--ink-2);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: var(--fw-medium);
+    line-height: 1;
+  }
+
+  hr {
+    border: 0;
+    block-size: var(--hairline);
+    background: var(--line-1);
+  }
+
+  ::selection {
+    background: var(--selection);
+  }
+
+  /* ── 焦点：柔和苹果蓝光晕，杜绝刺眼红框 ── */
+  :focus { outline: none; }
+  :focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+
+  /* ── 滚动条：极简半透明胶囊 ── */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-2) transparent;
+  }
+  *::-webkit-scrollbar { inline-size: 8px; block-size: 8px; }
+  *::-webkit-scrollbar-thumb {
+    background: var(--line-2);
+    border: 2px solid transparent;
+    background-clip: content-box;
+    border-radius: var(--radius-full);
+  }
+  *::-webkit-scrollbar-thumb:hover { background: var(--line-3); background-clip: content-box; }
+
+  /* ── 表单输入基线 ── */
+  :where(input, select, textarea) {
+    min-block-size: var(--hit-min);
+    padding-inline: var(--sp-3);
+    background: var(--bg-surface);
+    color: var(--ink-1);
+    border: var(--hairline) solid var(--line-2);
+    border-radius: var(--radius-2);
+  }
+  :where(input, select, textarea):hover:not(:disabled) {
+    border-color: var(--line-3);
+  }
+  :where(input, select, textarea):focus-visible {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+  ::placeholder { color: var(--ink-3); opacity: 1; }
+  input[type="search"]::-webkit-search-cancel-button,
+  input[type="search"]::-webkit-search-decoration,
+  input[type="search"]::-webkit-search-results-button,
+  input[type="search"]::-webkit-search-results-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+    display: none;
+  }
+
+  /* ── 等宽对齐数字 ── */
+  .num,
+  [data-num],
+  time,
+  :where(td, th)[data-num] {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: var(--num-features);
+  }
+  .mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}

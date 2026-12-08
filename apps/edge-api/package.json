@@ -1,0 +1,29 @@
+{
+  "name": "@pulsegrid/edge-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "PulseGrid 边缘 API 网关：Cloudflare Workers + Hono + Zod + D1 / R2 / KV + SSE",
+  "scripts": {
+    "dev": "wrangler dev --local --persist-to .wrangler/state",
+    "deploy": "wrangler deploy --env production",
+    "db:migrate:local": "wrangler d1 migrations apply pulsegrid --local --persist-to .wrangler/state",
+    "db:migrate:remote": "wrangler d1 migrations apply pulsegrid --remote --env production",
+    "cf-typegen": "wrangler types",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hono/zod-validator": "^0.4.2",
+    "@pulsegrid/shared-types": "workspace:*",
+    "hono": "^4.6.14",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "^0.6.0",
+    "@cloudflare/workers-types": "^4.20250109.0",
+    "typescript": "^5.7.0",
+    "vitest": "~2.1.8",
+    "wrangler": "^3.100.0"
+  }
+}

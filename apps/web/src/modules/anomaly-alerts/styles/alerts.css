@@ -1,0 +1,57 @@
+@layer components {
+  .aa-rules-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(21rem, 1fr));
+    gap: var(--sp-5);
+  }
+
+  .aa-rule-card {
+    display: grid;
+    gap: var(--sp-3);
+    align-content: start;
+    padding: var(--sp-6);
+    background: var(--bg-surface);
+    border-radius: var(--radius-3);
+    box-shadow: var(--shadow-card);
+  }
+
+  .aa-dim-tag {
+    justify-self: start;
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .aa-field {
+    display: grid;
+    grid-template-columns: 1fr 7.5rem;
+    align-items: center;
+    gap: var(--sp-3);
+    font-size: var(--fs-sm);
+    color: var(--ink-1);
+  }
+  .aa-field input {
+    min-block-size: var(--hit-compact);
+    text-align: end;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .aa-row-sim {
+    background: var(--sev-p2-soft);
+  }
+
+  .aa-sim-tag {
+    color: var(--sev-p2-ink);
+    font-weight: var(--fw-semibold);
+  }
+
+  .aa-summary {
+    font-size: var(--fs-xs);
+    color: var(--ink-2);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    overflow: hidden;
+  }
+}

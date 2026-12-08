@@ -1,0 +1,2 @@
+INGEST_HMAC_SECRET=dev-only-hmac-secret-change-me
+ADMIN_API_TOKEN=dev-only-admin-token

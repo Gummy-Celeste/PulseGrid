@@ -1,0 +1,396 @@
+﻿/* ═══════════════════════════════════════════════════════════════════════════
+   PulseGrid · tokens.css — Apple HIG (70%) × Google Material Clarity (30%)
+   ─────────────────────────────────────────────────────────────────────────
+   · 亮色模式（Apple Light）：#F5F5F7 纯净浅灰画布 + #FFFFFF 纯白卡片 + #0071E3 系统蓝
+   · 暗色模式（Apple Dark） ：#000000 纯黑画布 + #1C1C1E 卡片 + #2C2C2E 浮层 + #2997FF 亮蓝
+   · 严格符合 WCAG AA/AAA 对比度标准；使用留白、微细边线与轻盈多层阴影构建呼吸感
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@property --surface-0 { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --surface-1 { syntax: "<color>"; inherits: true; initial-value: #f5f5f7; }
+@property --surface-2 { syntax: "<color>"; inherits: true; initial-value: #ededf0; }
+@property --surface-3 { syntax: "<color>"; inherits: true; initial-value: #e2e2e7; }
+@property --ink-1     { syntax: "<color>"; inherits: true; initial-value: #1d1d1f; }
+@property --ink-2     { syntax: "<color>"; inherits: true; initial-value: #6e6e73; }
+@property --line-1    { syntax: "<color>"; inherits: true; initial-value: rgba(0, 0, 0, 0.06); }
+
+@layer tokens {
+  /* ───────────────────────── 1 · 主题无关令牌 ───────────────────────── */
+  :root {
+    --font-sans:
+      -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter",
+      "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Noto Sans CJK SC",
+      system-ui, sans-serif;
+    --font-serif-cn:
+      "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", serif;
+    --font-mono:
+      "SF Mono", "JetBrains Mono", ui-monospace, "Cascadia Mono", "Roboto Mono", Consolas, monospace;
+
+    /* 字阶（清晰层级，去紧凑压迫感） */
+    --fs-2xs: 0.6875rem; /* 11px */
+    --fs-xs:  0.75rem;   /* 12px */
+    --fs-sm:  0.8125rem; /* 13px */
+    --fs-md:  0.875rem;  /* 14px */
+    --fs-lg:  1rem;      /* 16px */
+    --fs-xl:  1.25rem;   /* 20px */
+    --fs-2xl: 1.625rem;  /* 26px */
+    --fs-3xl: 2.125rem;  /* 34px */
+    --fs-kpi: clamp(1.625rem, 1.25rem + 1.1vw, 2.125rem);
+
+    --lh-tight: 1.18;
+    --lh-snug:  1.38;
+    --lh-body:  1.62;
+    --ls-caps:  0.04em;
+    --ls-tight: -0.022em;
+
+    --fw-regular:  400;
+    --fw-medium:   500;
+    --fw-semibold: 600;
+    --fw-bold:     700;
+
+    /* 间距：4px 网格 + 充裕呼吸感 */
+    --sp-0: 0;
+    --sp-1: 0.25rem;  /*  4px */
+    --sp-2: 0.5rem;   /*  8px */
+    --sp-3: 0.75rem;  /* 12px */
+    --sp-4: 1rem;     /* 16px */
+    --sp-5: 1.25rem;  /* 20px */
+    --sp-6: 1.5rem;   /* 24px */
+    --sp-8: 2rem;     /* 32px */
+    --sp-10: 2.5rem;  /* 40px */
+    --sp-12: 3rem;    /* 48px */
+    --sp-16: 4rem;    /* 64px */
+
+    /* 圆角：Apple Sequoia 圆润几何 */
+    --radius-0: 0;
+    --radius-1: 6px;    /* 小徽标 / 数据块 */
+    --radius-2: 10px;   /* 按钮 / 输入框 / 分段器 */
+    --radius-3: 14px;   /* 卡片面板 */
+    --radius-4: 18px;   /* Spotlight / 模态浮层 */
+    --radius-full: 9999px;
+
+    --hairline: 1px;
+
+    /* 交互热区 */
+    --hit-min: 2.375rem;     /* 38px */
+    --hit-compact: 2.125rem; /* 34px */
+
+    /* 外壳布局尺度 */
+    --nav-w: 13.75rem;       /* 220px macOS Sequoia 侧边栏 */
+    --topbar-h: 3.5rem;      /* 56px 顶栏 */
+    --inspector-w: min(33rem, 94vw);
+    --content-max: 86rem;
+    --row-h: 3.75rem;        /* 60px 舒展列表行高 */
+    --row-h-compact: 2.625rem;
+
+    /* 层级体系 */
+    --z-base: 0;
+    --z-sticky: 10;
+    --z-nav: 25;
+    --z-topbar: 35;
+    --z-drawer: 50;
+    --z-palette: 70;
+    --z-toast: 90;
+
+    /* 苹果级弹性曲线 */
+    --dur-instant: 110ms;
+    --dur-fast:    180ms;
+    --dur-base:    280ms;
+    --dur-slow:    380ms;
+    --dur-theme:   280ms;
+
+    --ease-standard:   cubic-bezier(0.25, 0.1, 0.25, 1);
+    --ease-spring:     cubic-bezier(0.32, 0.72, 0, 1);   /* iOS / macOS 标志性阻尼弹簧 */
+    --ease-emphasized: cubic-bezier(0.32, 0.72, 0, 1);
+    --ease-exit:       cubic-bezier(0.32, 0, 0.67, 0);
+    --ease-linear:     linear;
+
+    --chart-stroke: 1.75px;
+    --chart-stroke-thin: 1px;
+    --chart-grid-dash: 2 4;
+    --chart-point-r: 3px;
+    --chart-anomaly-r: 5px;
+
+    --num-features: "tnum" 1, "zero" 0;
+
+    color-scheme: light dark;
+  }
+
+  /* ───────────────────── 2 · Apple Light（亮色模式） ───────────────────── */
+  :root,
+  :root[data-theme="light"] {
+    color-scheme: light;
+
+    /* 语义背景体系 */
+    --bg-canvas:   #f5f5f7;
+    --bg-surface:  #ffffff;
+    --bg-elevated: #ffffff;
+    --bg-sidebar:  rgba(245, 245, 247, 0.86);
+    --bg-topbar:   rgba(255, 255, 255, 0.82);
+    --bg-glass:    rgba(255, 255, 255, 0.88);
+    --bg-control:  rgba(118, 118, 128, 0.11);
+    --bg-control-hover: rgba(118, 118, 128, 0.16);
+    --bg-thumb:    #ffffff;
+
+    /* 兼容既有 --surface-0..3 引用（surface-0 = 纯白卡片，surface-1 = 画布浅灰） */
+    --surface-0: #ffffff;
+    --surface-1: #f5f5f7;
+    --surface-2: #efeff4;
+    --surface-3: #e5e5ea;
+    --surface-inverse: #1d1d1f;
+
+    /* 文字阶梯（WCAG AAA/AA 高对比） */
+    --ink-1: #1d1d1f;
+    --ink-2: #6e6e73;
+    --ink-3: #86868b;
+    --ink-inverse: #ffffff;
+
+    /* 极细分割线 */
+    --border-hairline: rgba(0, 0, 0, 0.065);
+    --line-1: rgba(0, 0, 0, 0.065);
+    --line-2: rgba(0, 0, 0, 0.11);
+    --line-3: rgba(0, 0, 0, 0.22);
+
+    /* 主交互色：Apple System Blue */
+    --accent:       #0071e3;
+    --accent-hover: #0077ed;
+    --accent-active:#0062c4;
+    --accent-soft:  rgba(0, 113, 227, 0.08);
+    --accent-row:   rgba(0, 113, 227, 0.055);
+    --accent-chip:  #e8f0fe;
+    --accent-ring:  rgba(0, 113, 227, 0.18);
+    --accent-ink:   #ffffff;
+
+    /* 语义状态色 */
+    --signal-up:        #248a3d; /* 亮底可读性优化的 Apple Green */
+    --signal-online:    #34c759; /* iOS 原生亮绿（Switch 轨道 & 状态呼吸点） */
+    --signal-down:      #d70015;
+    --signal-neutral:   #6e6e73;
+    --signal-up-soft:   rgba(52, 199, 89, 0.12);
+    --signal-down-soft: rgba(255, 59, 48, 0.10);
+
+    /* 告警等级 P1 / P2 / P3 */
+    --sev-p1: #ff3b30;
+    --sev-p2: #ff9500;
+    --sev-p3: #0071e3;
+    --sev-p1-ink: #c91f16;
+    --sev-p2-ink: #b25000;
+    --sev-p3-ink: #005bb5;
+    --sev-p1-soft: rgba(255, 59, 48, 0.10);
+    --sev-p2-soft: rgba(255, 149, 0, 0.12);
+    --sev-p3-soft: rgba(0, 113, 227, 0.10);
+
+    /* 情感极性条 */
+    --senti-neg: #ff3b30;
+    --senti-neu: #d1d1d6;
+    --senti-pos: #34c759;
+
+    /* 9 平台精选柔和色板（高辨识度、不刺眼） */
+    --plat-1: #0071e3; /* 澎湃 */
+    --plat-2: #5856d6; /* 百度 */
+    --plat-3: #ff6b35; /* 微博 */
+    --plat-4: #007aff; /* 知乎 */
+    --plat-5: #00a3bf; /* 36氪 */
+    --plat-6: #af52de; /* IT之家 */
+    --plat-7: #d9383a; /* 中新网 */
+    --plat-8: #8e44ad; /* BBC */
+    --plat-9: #ff8c00; /* HN */
+
+    /* 图表通道 */
+    --chart-line: #0071e3;
+    --chart-area: rgba(0, 113, 227, 0.09);
+    --chart-grid: rgba(0, 0, 0, 0.06);
+    --chart-axis: #86868b;
+    --chart-baseline: rgba(0, 0, 0, 0.16);
+    --chart-anomaly: #ff3b30;
+
+    /* 阴影与玻璃景深 */
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.03), 0 4px 16px rgba(0, 0, 0, 0.035);
+    --shadow-thumb: 0 1px 3px rgba(0, 0, 0, 0.10), 0 1px 2px rgba(0, 0, 0, 0.06);
+    --shadow-drawer: -12px 0 36px rgba(0, 0, 0, 0.08), -1px 0 0 rgba(0, 0, 0, 0.06);
+    --shadow-spotlight: 0 24px 64px rgba(0, 0, 0, 0.18), 0 4px 16px rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(0, 0, 0, 0.07);
+    --elev-float: 0 10px 30px rgba(0, 0, 0, 0.11), 0 2px 6px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.06);
+
+    --scrim: rgba(0, 0, 0, 0.26);
+    --focus-ring: #0071e3;
+    --selection: rgba(0, 113, 227, 0.16);
+  }
+
+  /* ───────────────────── 3 · Apple Dark（暗色模式） ───────────────────── */
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+
+    --bg-canvas:   #000000;
+    --bg-surface:  #1c1c1e;
+    --bg-elevated: #2c2c2e;
+    --bg-sidebar:  rgba(22, 22, 24, 0.88);
+    --bg-topbar:   rgba(20, 20, 22, 0.82);
+    --bg-glass:    rgba(28, 28, 30, 0.88);
+    --bg-control:  rgba(118, 118, 128, 0.24);
+    --bg-control-hover: rgba(118, 118, 128, 0.34);
+    --bg-thumb:    #3a3a3c;
+
+    --surface-0: #1c1c1e;
+    --surface-1: #000000;
+    --surface-2: #2c2c2e;
+    --surface-3: #3a3a3c;
+    --surface-inverse: #f5f5f7;
+
+    --ink-1: #f5f5f7;
+    --ink-2: #a1a1a6;
+    --ink-3: #8e8e93;
+    --ink-inverse: #1d1d1f;
+
+    --border-hairline: rgba(255, 255, 255, 0.10);
+    --line-1: rgba(255, 255, 255, 0.09);
+    --line-2: rgba(255, 255, 255, 0.15);
+    --line-3: rgba(255, 255, 255, 0.28);
+
+    --accent:       #2997ff;
+    --accent-hover: #40a2ff;
+    --accent-active:#0a84ff;
+    --accent-soft:  rgba(41, 151, 255, 0.16);
+    --accent-row:   rgba(41, 151, 255, 0.11);
+    --accent-chip:  rgba(41, 151, 255, 0.18);
+    --accent-ring:  rgba(41, 151, 255, 0.28);
+    --accent-ink:   #ffffff;
+
+    --signal-up:        #30d158;
+    --signal-online:    #30d158;
+    --signal-down:      #ff453a;
+    --signal-neutral:   #a1a1a6;
+    --signal-up-soft:   rgba(48, 209, 88, 0.16);
+    --signal-down-soft: rgba(255, 69, 58, 0.16);
+
+    --sev-p1: #ff453a;
+    --sev-p2: #ff9f0a;
+    --sev-p3: #2997ff;
+    --sev-p1-ink: #ff6961;
+    --sev-p2-ink: #ffb340;
+    --sev-p3-ink: #64b5ff;
+    --sev-p1-soft: rgba(255, 69, 58, 0.16);
+    --sev-p2-soft: rgba(255, 159, 10, 0.16);
+    --sev-p3-soft: rgba(41, 151, 255, 0.16);
+
+    --senti-neg: #ff453a;
+    --senti-neu: #48484a;
+    --senti-pos: #30d158;
+
+    --plat-1: #2997ff;
+    --plat-2: #7d7aff;
+    --plat-3: #ff8552;
+    --plat-4: #409cff;
+    --plat-5: #32c5dc;
+    --plat-6: #bf5af2;
+    --plat-7: #ff6961;
+    --plat-8: #b57edc;
+    --plat-9: #ffa033;
+
+    --chart-line: #2997ff;
+    --chart-area: rgba(41, 151, 255, 0.14);
+    --chart-grid: rgba(255, 255, 255, 0.08);
+    --chart-axis: #8e8e93;
+    --chart-baseline: rgba(255, 255, 255, 0.22);
+    --chart-anomaly: #ff453a;
+
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    --shadow-thumb: 0 2px 5px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    --shadow-drawer: -16px 0 48px rgba(0, 0, 0, 0.55), -1px 0 0 rgba(255, 255, 255, 0.10);
+    --shadow-spotlight: 0 28px 72px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.12);
+    --elev-float: 0 16px 40px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.12);
+
+    --scrim: rgba(0, 0, 0, 0.56);
+    --focus-ring: #2997ff;
+    --selection: rgba(41, 151, 255, 0.28);
+  }
+
+  /* ───────────────── 4 · 跟随系统（未显式指定 data-theme 时） ───────────────── */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+      color-scheme: dark;
+
+      --bg-canvas:   #000000;
+      --bg-surface:  #1c1c1e;
+      --bg-elevated: #2c2c2e;
+      --bg-sidebar:  rgba(22, 22, 24, 0.88);
+      --bg-topbar:   rgba(20, 20, 22, 0.82);
+      --bg-glass:    rgba(28, 28, 30, 0.88);
+      --bg-control:  rgba(118, 118, 128, 0.24);
+      --bg-control-hover: rgba(118, 118, 128, 0.34);
+      --bg-thumb:    #3a3a3c;
+
+      --surface-0: #1c1c1e;
+      --surface-1: #000000;
+      --surface-2: #2c2c2e;
+      --surface-3: #3a3a3c;
+      --surface-inverse: #f5f5f7;
+
+      --ink-1: #f5f5f7;
+      --ink-2: #a1a1a6;
+      --ink-3: #8e8e93;
+      --ink-inverse: #1d1d1f;
+
+      --border-hairline: rgba(255, 255, 255, 0.10);
+      --line-1: rgba(255, 255, 255, 0.09);
+      --line-2: rgba(255, 255, 255, 0.15);
+      --line-3: rgba(255, 255, 255, 0.28);
+
+      --accent:       #2997ff;
+      --accent-hover: #40a2ff;
+      --accent-active:#0a84ff;
+      --accent-soft:  rgba(41, 151, 255, 0.16);
+      --accent-row:   rgba(41, 151, 255, 0.11);
+      --accent-chip:  rgba(41, 151, 255, 0.18);
+      --accent-ring:  rgba(41, 151, 255, 0.28);
+      --accent-ink:   #ffffff;
+
+      --signal-up:        #30d158;
+      --signal-online:    #30d158;
+      --signal-down:      #ff453a;
+      --signal-neutral:   #a1a1a6;
+      --signal-up-soft:   rgba(48, 209, 88, 0.16);
+      --signal-down-soft: rgba(255, 69, 58, 0.16);
+
+      --sev-p1: #ff453a;
+      --sev-p2: #ff9f0a;
+      --sev-p3: #2997ff;
+      --sev-p1-ink: #ff6961;
+      --sev-p2-ink: #ffb340;
+      --sev-p3-ink: #64b5ff;
+      --sev-p1-soft: rgba(255, 69, 58, 0.16);
+      --sev-p2-soft: rgba(255, 159, 10, 0.16);
+      --sev-p3-soft: rgba(41, 151, 255, 0.16);
+
+      --senti-neg: #ff453a;
+      --senti-neu: #48484a;
+      --senti-pos: #30d158;
+
+      --plat-1: #2997ff;
+      --plat-2: #7d7aff;
+      --plat-3: #ff8552;
+      --plat-4: #409cff;
+      --plat-5: #32c5dc;
+      --plat-6: #bf5af2;
+      --plat-7: #ff6961;
+      --plat-8: #b57edc;
+      --plat-9: #ffa033;
+
+      --chart-line: #2997ff;
+      --chart-area: rgba(41, 151, 255, 0.14);
+      --chart-grid: rgba(255, 255, 255, 0.08);
+      --chart-axis: #8e8e93;
+      --chart-baseline: rgba(255, 255, 255, 0.22);
+      --chart-anomaly: #ff453a;
+
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      --shadow-thumb: 0 2px 5px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      --shadow-drawer: -16px 0 48px rgba(0, 0, 0, 0.55), -1px 0 0 rgba(255, 255, 255, 0.10);
+      --shadow-spotlight: 0 28px 72px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.12);
+      --elev-float: 0 16px 40px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.12);
+
+      --scrim: rgba(0, 0, 0, 0.56);
+      --focus-ring: #2997ff;
+      --selection: rgba(41, 151, 255, 0.28);
+    }
+  }
+}

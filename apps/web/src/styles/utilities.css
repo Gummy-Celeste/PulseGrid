@@ -1,0 +1,52 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   PulseGrid · utilities.css — 极小的原子工具类（@layer utilities，优先级最高）
+   刻意保持克制：只收录跨模块高频、且语义明确的少数工具类，不演变为“自制 Tailwind”。
+   ═══════════════════════════════════════════════════════════════════════════ */
+@layer utilities {
+  .sr-only {
+    position: absolute !important;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .text-2 { color: var(--ink-2); }
+  .text-3 { color: var(--ink-3); }
+  .text-up   { color: var(--signal-up); }
+  .text-down { color: var(--signal-down); }
+  .text-xs { font-size: var(--fs-xs); }
+  .text-sm { font-size: var(--fs-sm); }
+  .caps {
+    font-size: var(--fs-2xs);
+    letter-spacing: var(--ls-caps);
+    text-transform: uppercase;
+  }
+  .nowrap { white-space: nowrap; }
+  .tnum { font-variant-numeric: tabular-nums slashed-zero; }
+
+  /* 允许长标题完整折行，永不被截断到无法展开 */
+  .wrap-anywhere { overflow-wrap: anywhere; }
+
+  .hairline-b { border-block-end: var(--hairline) solid var(--line-1); }
+  .hairline-t { border-block-start: var(--hairline) solid var(--line-1); }
+
+  .hit-area { position: relative; }
+  /* 视觉小于 40px 的控件通过伪元素扩展命中区（Fitts's Law） */
+  .hit-area::after {
+    content: "";
+    position: absolute;
+    inset-block: 50%;
+    inset-inline: 50%;
+    inline-size: max(100%, var(--hit-min));
+    block-size: max(100%, var(--hit-min));
+    transform: translate(-50%, -50%);
+  }
+
+  .contain-paint { contain: paint; }
+  .no-select { user-select: none; }
+}

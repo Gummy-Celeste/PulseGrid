@@ -1,0 +1,19 @@
+{
+  "name": "@pulsegrid/shared-types",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "PulseGrid 跨端共享的领域类型与常量（D1 行类型 / API 契约 / SSE 事件）",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  }
+}

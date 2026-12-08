@@ -1,0 +1,145 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   PulseGrid · reset.css — 现代 CSS Reset（@layer reset，优先级最低）
+   ═══════════════════════════════════════════════════════════════════════════ */
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  * {
+    margin: 0;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    /* 使用 dvh 的页面外壳需要稳定的滚动条槽位，避免 Zero-CLS 被破坏 */
+    scrollbar-gutter: stable;
+    tab-size: 4;
+    hanging-punctuation: first last;
+  }
+
+  body {
+    min-block-size: 100dvh;
+    line-height: var(--lh-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  img,
+  picture,
+  video,
+  canvas,
+  svg {
+    display: block;
+    max-inline-size: 100%;
+  }
+
+  img,
+  video {
+    block-size: auto;
+  }
+
+  input,
+  button,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+  }
+
+  button {
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    text-align: inherit;
+    /* 去除移动端 300ms 延迟与双击缩放 → 反馈 < 100ms */
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  p,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    overflow-wrap: break-word;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  ul[role="list"],
+  ol[role="list"],
+  menu {
+    list-style: none;
+    padding: 0;
+  }
+
+  a {
+    color: inherit;
+    text-decoration-skip-ink: auto;
+  }
+
+  table {
+    border-collapse: collapse;
+    border-spacing: 0;
+  }
+
+  fieldset {
+    border: 0;
+    padding: 0;
+    min-inline-size: 0;
+  }
+
+  summary {
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  dialog {
+    color: inherit;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    max-inline-size: none;
+    max-block-size: none;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  /* 根堆叠上下文：保证 dialog / popover 的层级可预测 */
+  #svelte,
+  body > div:first-child {
+    isolation: isolate;
+  }
+}

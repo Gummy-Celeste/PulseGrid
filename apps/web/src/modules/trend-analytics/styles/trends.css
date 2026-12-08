@@ -1,0 +1,85 @@
+@layer components {
+  .ta-cluster-list {
+    display: grid;
+    max-block-size: 31rem;
+    overflow-y: auto;
+  }
+
+  .ta-cluster-row {
+    position: relative;
+    display: grid;
+    gap: 0.45rem;
+    padding: 0.875rem var(--sp-5);
+    border-block-end: var(--hairline) solid var(--line-1);
+    text-align: start;
+    transition: background-color var(--dur-instant) var(--ease-standard);
+  }
+  .ta-cluster-row:last-child {
+    border-block-end: 0;
+  }
+  .ta-cluster-row:hover {
+    background: rgba(118, 118, 128, 0.055);
+  }
+  .ta-cluster-row[aria-selected='true'] {
+    background: var(--accent-row);
+  }
+  .ta-cluster-row[aria-selected='true']::before {
+    content: "";
+    position: absolute;
+    inset-block: 8px;
+    inset-inline-start: 4px;
+    inline-size: 3px;
+    border-radius: var(--radius-full);
+    background: var(--accent);
+  }
+
+  .ta-cluster-row__top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sp-3);
+  }
+  .ta-cluster-row__title {
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-semibold);
+    color: var(--ink-1);
+    line-height: var(--lh-snug);
+  }
+  .ta-cluster-row__score {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-semibold);
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .ta-res-track {
+    block-size: 4px;
+    background: var(--bg-control);
+    border-radius: var(--radius-full);
+    overflow: clip;
+  }
+  .ta-res-fill {
+    display: block;
+    block-size: 100%;
+    border-radius: var(--radius-full);
+    background: linear-gradient(90deg, var(--accent), #32ade6);
+  }
+
+  .ta-co-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));
+    gap: var(--sp-3);
+  }
+  .ta-co-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-2);
+    padding: 0.875rem var(--sp-4);
+    border-radius: var(--radius-3);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-card);
+    white-space: nowrap;
+  }
+}
