@@ -24,7 +24,7 @@ jobs:
       PULSEGRID_HMAC_SECRET: ${{ secrets.PULSEGRID_HMAC_SECRET }}
       CRAWL_CONCURRENCY: '8'
       CRAWL_TARGET_ITEMS: '900'
-      CRAWL_STATE_DIR: ${{ runner.temp }}/pulsegrid-state
+      CRAWL_STATE_DIR: /tmp/pulsegrid-state
 
     steps:
       - name: Check out repository
