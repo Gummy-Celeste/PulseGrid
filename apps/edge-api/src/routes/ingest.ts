@@ -35,6 +35,28 @@ ingest.post('/batches', async (c) => {
     throw new ApiError(413, 'TOO_MANY_ITEMS', `单批次最多 ${maxItems} 条（Free Tier 子请求上限）；请分片推送`, { max_items: maxItems, received: batch.items.length });
   }
   const result = await ingestBatch(c.env, c.executionCtx, batch);
+  console.info(
+    JSON.stringify({
+      event: 'ingest.batch',
+      batch_id: result.batch_id,
+      received: result.received,
+      skipped: result.skipped,
+      inserted: result.inserted,
+      updated: result.updated,
+      items: {
+        received: result.items_received,
+        inserted: result.items_inserted,
+        updated: result.items_updated,
+        skipped: result.items_skipped
+      },
+      d1: {
+        rows_written: result.d1_rows_written,
+        rows_read: result.d1_rows_read,
+        changes: result.d1_changes
+      },
+      r2_objects_written: result.r2_objects_written
+    })
+  );
   return ok(c, result);
 });
 

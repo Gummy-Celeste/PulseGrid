@@ -406,16 +406,47 @@ describe('PulseGrid Edge API · Phase 1 Full Integration Suite', () => {
     await rPatchOk.text();
     expect(rPatchOk.status).toBe(200);
 
-    // 重推同一批次（热度升至 999000）
+    // 重推同一批次（仅第 1 条热度升至 999000，其余 2 条完全未变应被先读后写去重跳过）
     batchPayload.batch_id = 'batch_main_002';
     batchPayload.items[0]!.heat = 999000;
     const rawRe = encoder.encode(JSON.stringify(batchPayload));
     const hRe = await signedHeaders('POST', '/api/ingest/batches', rawRe);
     const rRe = await SELF.fetch('http://localhost/api/ingest/batches', { method: 'POST', headers: hRe, body: rawRe });
-    const reJson = (await rRe.json()) as { data: { items_inserted: number; items_updated: number; alerts_new: number } };
+    const reJson = (await rRe.json()) as {
+      data: {
+        received: number;
+        skipped: number;
+        inserted: number;
+        updated: number;
+        items_inserted: number;
+        items_updated: number;
+        items_skipped: number;
+        alerts_new: number;
+        d1_rows_written: number;
+        d1_changes: number;
+      };
+    };
     expect(reJson.data.items_inserted).toBe(0);
-    expect(reJson.data.items_updated).toBe(3);
+    expect(reJson.data.items_updated).toBe(1);
+    expect(reJson.data.items_skipped).toBe(2);
     expect(reJson.data.alerts_new).toBe(0);
+    expect(reJson.data.received).toBe(7); // 1 topic + 3 items + 2 snapshots + 1 alert
+    expect(reJson.data.skipped).toBeGreaterThanOrEqual(5);
+
+    // 完全无变化的第三次推送（不含 run）：应实现 0 行 D1 业务变更写入
+    const noOpPayload = { batch_id: 'batch_main_003', items: batchPayload.items, topics: batchPayload.topics };
+    const rawNoOp = encoder.encode(JSON.stringify(noOpPayload));
+    const hNoOp = await signedHeaders('POST', '/api/ingest/batches', rawNoOp);
+    const rNoOp = await SELF.fetch('http://localhost/api/ingest/batches', { method: 'POST', headers: hNoOp, body: rawNoOp });
+    const noOpJson = (await rNoOp.json()) as {
+      data: { received: number; skipped: number; inserted: number; updated: number; d1_changes: number; r2_objects_written: number };
+    };
+    expect(noOpJson.data.received).toBe(4);
+    expect(noOpJson.data.skipped).toBe(4);
+    expect(noOpJson.data.inserted).toBe(0);
+    expect(noOpJson.data.updated).toBe(0);
+    expect(noOpJson.data.d1_changes).toBe(0);
+    expect(noOpJson.data.r2_objects_written).toBe(0);
 
     const rAlertCheck = await SELF.fetch('http://localhost/api/alerts/alert_burst_tp9001');
     const alertCheck = (await rAlertCheck.json()) as { data: { status: string; note: string } };
