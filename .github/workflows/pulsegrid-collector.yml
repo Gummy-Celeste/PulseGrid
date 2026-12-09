@@ -1,11 +1,18 @@
 name: PulseGrid crawler
 
 on:
-  #schedule:
-    # Two explicit UTC schedules; keep the existing 30-minute interval.
-    #- cron: '11 * * * *'
-    #- cron: '41 * * * *'
+  # 已移除 GitHub 原生 schedule（存在延迟与漏跑问题），统一由外部 cron-job.org 调用 /dispatches 接口定时触发，
+  # 同时支持在 GitHub Actions 页面手动点击 Run workflow。
   workflow_dispatch:
+    inputs:
+      target_items:
+        description: '本轮目标采集条数（默认 360，回补历史可填 1200~3000）'
+        required: false
+        default: '360'
+      trigger:
+        description: '触发标识（schedule | manual | backfill）'
+        required: false
+        default: 'schedule'
 
 permissions:
   contents: read
@@ -17,7 +24,7 @@ concurrency:
 jobs:
   crawl:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: services/crawler-etl
@@ -25,7 +32,12 @@ jobs:
       PULSEGRID_API_BASE: ${{ secrets.PULSEGRID_API_BASE }}
       PULSEGRID_HMAC_SECRET: ${{ secrets.PULSEGRID_HMAC_SECRET }}
       CRAWL_CONCURRENCY: '8'
-      CRAWL_TARGET_ITEMS: '900'
+      # 单轮默认采集 360 条（覆盖 9 个源当前热榜与最新滚动稿件，实际抓取约 450~520 条）；
+      # 配合 Worker 侧“先读后写”去重后，30 分钟增量轮次仅写入真正新增/变动的记录（单轮约 400~1,200 行 D1 写入），
+      # 全天 48 轮稳居 Cloudflare D1 免费版每日 10 万行写限额以内。
+      CRAWL_TARGET_ITEMS: ${{ inputs.target_items || '360' }}
+      CRAWL_BODY_ENRICH_PER_SOURCE: '25'
+      CRAWL_IMAGE_DOWNLOAD_LIMIT: '40'
       CRAWL_STATE_DIR: /tmp/pulsegrid-state
 
     steps:
@@ -56,11 +68,12 @@ jobs:
 
       - name: Run one crawl and ingest
         shell: bash
+        env:
+          INPUT_TRIGGER: ${{ inputs.trigger || 'schedule' }}
         run: |
-          case "$GITHUB_EVENT_NAME" in
-            schedule) trigger=schedule ;;
-            workflow_dispatch) trigger=manual ;;
-            *) echo "::error::Unexpected trigger: $GITHUB_EVENT_NAME"; exit 1 ;;
+          case "$INPUT_TRIGGER" in
+            schedule|manual|backfill) trigger="$INPUT_TRIGGER" ;;
+            *) trigger="schedule" ;;
           esac
-          echo "Crawler trigger: $trigger ($GITHUB_EVENT_NAME)"
+          echo "Crawler trigger: $trigger (target_items=$CRAWL_TARGET_ITEMS)"
           pulsegrid-etl run --target-items "$CRAWL_TARGET_ITEMS" --trigger "$trigger"

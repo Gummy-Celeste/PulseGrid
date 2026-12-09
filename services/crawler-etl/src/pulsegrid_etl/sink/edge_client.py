@@ -64,7 +64,11 @@ class PushSummary:
     batches_pushed: int
     items_inserted: int
     items_updated: int
+    items_skipped: int
     alerts_new: int
+    d1_rows_written: int
+    d1_rows_read: int
+    d1_changes: int
     r2_raw_files: int
     r2_images: int
     r2_articles: int
@@ -222,16 +226,27 @@ class EdgeIngestionClient:
 
         # ── 3. 先推送话题聚类簇（外键前置依赖），每批 ≤ 150 个话题 ──────────────────
         batches_pushed = 0
+        d1_rows_written = 0
+        d1_rows_read = 0
+        d1_changes = 0
+
+        def _acc_d1(res: dict[str, Any]) -> None:
+            nonlocal d1_rows_written, d1_rows_read, d1_changes
+            d1_rows_written += int(res.get("d1_rows_written") or 0)
+            d1_rows_read += int(res.get("d1_rows_read") or 0)
+            d1_changes += int(res.get("d1_changes") or 0)
+
         topic_dicts = [t.model_dump() for t in etl_out.topics]
         for t_idx in range(0, len(topic_dicts), 150):
             t_chunk = topic_dicts[t_idx : t_idx + 150]
-            await self.post_batch(
+            tp_res = await self.post_batch(
                 {
                     "batch_id": f"{run_id}_tp_{t_idx // 150:02d}",
                     "topics": t_chunk,
                     "items": [],
                 }
             )
+            _acc_d1(tp_res)
             batches_pushed += 1
 
         # ── 4. 按源分组并按 chunk_size（默认 30）分片并发推送新闻实体与 R2 正文 ─────
@@ -248,6 +263,7 @@ class EdgeIngestionClient:
 
         items_inserted = 0
         items_updated = 0
+        items_skipped = 0
         r2_articles = 0
 
         # 控速并发（4 路并发分片，既快又不压迫本地 SQLite 写锁）
@@ -271,18 +287,21 @@ class EdgeIngestionClient:
             for cr in chunk_results:
                 items_inserted += int(cr.get("items_inserted") or 0)
                 items_updated += int(cr.get("items_updated") or 0)
+                items_skipped += int(cr.get("items_skipped") or 0)
                 r2_articles += int(cr.get("r2_objects_written") or 0)
+                _acc_d1(cr)
 
-        # ── 5. 分批推送时序热度快照（每批 ≤ 800 条纯 D1 写入，无 R2 子请求）──────────
+        # ── 5. 分批推送时序热度快照（每批 ≤ 400 条纯 D1 写入，无 R2 子请求）──────────
         snap_dicts = [s.model_dump() for s in etl_out.snapshots]
-        for s_idx in range(0, len(snap_dicts), 800):
-            s_part = snap_dicts[s_idx : s_idx + 800]
-            await self.post_batch(
+        for s_idx in range(0, len(snap_dicts), 400):
+            s_part = snap_dicts[s_idx : s_idx + 400]
+            sn_res = await self.post_batch(
                 {
-                    "batch_id": f"{run_id}_sn_{s_idx // 800:03d}",
+                    "batch_id": f"{run_id}_sn_{s_idx // 400:03d}",
                     "snapshots": s_part,
                 }
             )
+            _acc_d1(sn_res)
             batches_pushed += 1
 
         # ── 6. 终结批次：推送四维异常告警、9 源健康状态与 crawl_runs 审计总账 ───────
@@ -319,6 +338,7 @@ class EdgeIngestionClient:
                 },
             }
         )
+        _acc_d1(final_res)
         batches_pushed += 1
         alerts_new = int(final_res.get("alerts_new") or 0)
 
@@ -328,7 +348,11 @@ class EdgeIngestionClient:
             batches=batches_pushed,
             inserted=items_inserted,
             updated=items_updated,
+            skipped=items_skipped,
             alerts_new=alerts_new,
+            d1_rows_written=d1_rows_written,
+            d1_rows_read=d1_rows_read,
+            d1_changes=d1_changes,
             r2_raw=r2_raw_files,
             r2_articles=r2_articles,
             r2_images=r2_images,
@@ -339,7 +363,11 @@ class EdgeIngestionClient:
             batches_pushed=batches_pushed,
             items_inserted=items_inserted,
             items_updated=items_updated,
+            items_skipped=items_skipped,
             alerts_new=alerts_new,
+            d1_rows_written=d1_rows_written,
+            d1_rows_read=d1_rows_read,
+            d1_changes=d1_changes,
             r2_raw_files=r2_raw_files,
             r2_images=r2_images,
             r2_articles=r2_articles,
