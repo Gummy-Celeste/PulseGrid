@@ -1,151 +1,122 @@
-# PulseGrid（舆枢）—— 社会热点新闻数据爬取与公有云实时监测系统
+# PulseGrid（舆枢）
 
-> **工业级云原生舆情遥测与大数据可观测性平台**
-> 完整覆盖：**9 源大规模异步合规采集（5,875+ 条真实结构化与非结构化混合语料） → Docker 容器化 Polars / DuckDB / jieba 大数据 ETL 与四维异常检测 → Cloudflare Serverless 边缘计算与 D1 / R2 / KV 混合云存储 → 零第三方 UI 库的 Svelte 5 瑞士新扁平化（Swiss Neo-Flat）可视化大盘 → 自动化全栈压测与课程报告一键导出工具链**。
+这是我为了完成《云计算与大数据技术》期末课程大作业写的一个多平台热点新闻采集与实时监测项目，顺带解决我自己平时看新闻要来回切好几个网页和 App 的麻烦。
+
+线上访问地址：`https://gummy.dpdns.org`
 
 ---
 
-## 1. 系统混合云架构与实时数据流
+## 为什么做这个项目 & 它能干什么
+
+平时想看当天发生了什么事，往往得在微博、知乎、百度、澎湃、中新网、36氪、IT之家、BBC 和 Hacker News 之间挨个切标签页：有的全是广告和买榜词条，有的没有登录弹窗就不让往下翻，还有的热榜过几个小时撤掉之后连原文都找不到了。
+
+借着这次课程大作业要求做“多源数据爬取 + 大数据清洗分析 + 公有云部署”，我把这 9 个公开来源整合到了同一个干净的网页里，主要做了下面几件事：
+
+1. **多平台热榜聚合与即时筛选**：把 9 个平台的热点统一换算到同一套热度刻度下展示，支持按平台、领域（科技、财经、社会、国际等 8 类）、时间窗口筛选，也可以直接在前端按热度、增幅或负面情绪排序。
+2. **正文与原始快照归档**：爬虫抓列表的同时会顺手把新闻正文、部分高赞评论和缩略配图抓下来存进 Cloudflare R2。点开任意一条新闻，右侧会滑出详情抽屉，不用跳出当前页面就能直接看归档正文和当时的原始采集 JSON，就算源站词条下榜了也能回溯。
+3. **跨平台同事件聚合**：同一个热点事件经常会被多家媒体同时报道。我在 ETL 阶段用 `jieba` 分词和 TF-IDF 余弦相似度把讲同一件事的多篇报道聚成“话题簇”，在趋势页用折线图、热力矩阵和力导向图看看哪些话题是好几个平台都在跟进的。
+4. **异常波动提醒**：不想只设一个“热度大于多少就报警”的死阈值，所以写了四个检测规则——热度相对近期中位数基线突然暴涨（Modified Z-Score + EWMA）、榜单排名短时间大幅跃升、2 小时内同时登上至少 3 个平台、以及高热度事件里负面情绪占比明显偏高。另外加了一个带隔离标记的演练开关，方便课程答辩现场直接演示推送效果。
+5. **数据样本导出**：在“系统状态”页面或按 `Ctrl/Cmd + K` 唤出命令面板，可以直接把当前前 100 条热点样本（CSV / Markdown / JSON）和全库统计摘要下载下来写课程报告。
+
+### 整体数据流向
 
 ```mermaid
 flowchart LR
-  subgraph SRC["9 大公开新闻与热榜源（多源异构采集）"]
-    S1["澎湃新闻 · 中国新闻网"]
-    S2["百度热搜 · 微博热搜 · 知乎热榜"]
-    S3["36氪 · IT之家"]
-    S4["BBC News · Hacker News"]
-  end
-
-  subgraph ETL["Docker 容器计算节点 · services/crawler-etl"]
-    direction TB
-    C["高并发异步爬虫 (asyncio + httpx HTTP/2)<br/>按域名令牌桶限流 · 指数退避 · UA 池 · 单源熔断 · 断点续爬"]
-    P["大数据清洗与 NLP 管线 (Polars + DuckDB + jieba)<br/>去 HTML · NFKC 归一 · SimHash/SHA-256 去重<br/>双模分词 · 否定修正情感极性 · TF-IDF 余弦聚类"]
-    A["四维统计异常引擎 (Anomaly Engine)<br/>Burst (MAD Modified-Z + EWMA) · Rank Velocity<br/>Cross-Platform Resonance · Sentiment Shock"]
-    K["安全入库通道 (HMAC-SHA256 + Gzip 分片 ≤30 条)"]
-    C --> P --> A --> K
-  end
-
-  subgraph CF["Cloudflare 公有云边缘架构 · apps/edge-api"]
-    direction TB
-    GW["Cloudflare Workers (Hono + TypeScript + Zod)<br/>RESTful API · SSE 实时信号流 · 媒体不可变缓存代理"]
-    D1[("Cloudflare D1 (SQLite)<br/>6 核心表 + FTS5 中文全文索引<br/>+ Nonce 防重放表")]
-    R2[("Cloudflare R2 对象数据湖<br/>raw/*.json.gz · articles/*.md<br/>media/*.webp · exports/*")]
-    KV[("Cloudflare KV + L1 内存<br/>epoch 版本戳秒级失效<br/>SSE 50 帧断线补发环")]
-    AI["Workers AI（可选开关）<br/>边缘 LLM 研判摘要 · 自动降级规则引擎"]
-    GW <--> D1
-    GW <--> R2
-    GW <--> KV
-    GW -.-> AI
-  end
-
-  subgraph WEB["Svelte 5 (Runes) 前端 · apps/web"]
-    UI["Swiss Neo-Flat 双主题 (oklch)<br/>5 大解耦模块 · 右侧 Inspector 精查抽屉<br/>Cmd/Ctrl+K 全局面板 · Canvas+SVG 混合图表"]
-  end
-
-  S1 & S2 & S3 & S4 --> C
-  K == "PUT /api/ingest/objects & POST /api/ingest/batches" ==> GW
-  GW == "GET /api/stream (SSE 轻量信号)" ==> UI
-  UI -- "REST + SWR 内存缓存 (KV 命中 13ms)" --> GW
+  A["9 个公开新闻与热榜源"] --> B["Python 爬虫与 ETL (GitHub Actions)<br/>cron-job.org 定时触发"]
+  B -- "HMAC 签名批量推送" --> C["Cloudflare Workers (Hono API)"]
+  C <--> D["D1 (SQLite 结构化表 + FTS5 检索)"]
+  C <--> E["R2 (Markdown 正文 / 原始快照 / WebP 配图)"]
+  C <--> F["KV (热榜缓存 + SSE 事件环)"]
+  C -- "REST API / SSE" --> G["Svelte 5 前端 (Cloudflare Pages)"]
 ```
 
 ---
 
-## 2. 核心工程特性与红线兑现矩阵
+## 技术栈与部署方式
 
-| 维度 | 架构与设计实现 | 对应代码与文档 |
-|---|---|---|
-| **前端零第三方样式/UI 库** | **0 Tailwind / Bootstrap / AntD / MUI**；100% 纯手写现代原生 CSS（`@layer`、`oklch()` 双主题、`@property`、`subgrid`、`@container`、`:has()`、View Transitions、原生 `<dialog>`、`tabular-nums` 等宽数字） | [`apps/web/src/styles/`](apps/web/src/styles/index.css) · [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) |
-| **前沿响应式与物理动效** | **Svelte 5 Runes**（`$state`, `$derived`, `$effect`, `$props`，零遗留语法）；榜单重排采用 `svelte/animate` **FLIP 位移动画**；数值滚动与分段指示器采用 `svelte/motion` **`Spring` 弹簧物理**；严格响应 `prefers-reduced-motion` | [`apps/web/src/lib/ui/`](apps/web/src/lib/ui/DataTable.svelte) · [`springs.ts`](apps/web/src/lib/motion/springs.ts) |
-| **自定义 Canvas + SVG 图表** | 仅借用 `d3-scale` / `d3-shape` / `d3-force` 数学计算，手写高 DPI 迷你火花线（`Sparkline`）、9 平台趋势演化面积/折线图（含异常触发打点）、跨平台共振矩阵热力图与媒体—话题力导向聚类图 | [`apps/web/src/lib/charts/`](apps/web/src/lib/charts/TrendChart.svelte) |
-| **Apple HIG & Google UX** | 浏览零登录阻断（右上角轻量 Token 解锁写操作）；SSE 新数据到达仅浮现顶部非侵入胶囊 `● 新增 N 条热点动态 · 点击合入视图`（绝不重置滚动条或关闭抽屉）；点击任意行右侧滑出 **Inspector 精查抽屉**；全局 **`Cmd/Ctrl + K`** 命令与 FTS5 毫秒检索面板 | [`InspectorDrawer.svelte`](apps/web/src/lib/inspector/InspectorDrawer.svelte) · [`CommandPalette.svelte`](apps/web/src/lib/command-palette/CommandPalette.svelte) |
-| **混合云存储一致性** | **先写 R2 非结构化资产、后写 D1 事务作为可见性开关**；全链路 `ON CONFLICT DO UPDATE` 幂等；支持 HTTP `Range` 206 流式读正文与 `If-None-Match` 304 不可变图片代理；Free Tier 开箱即用并预留 Paid 增强开关 | [`apps/edge-api/src/`](apps/edge-api/src/services/ingest.ts) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
-| **多源爬虫与四维异常引擎** | 9 大真实公开源（澎湃、中新网、36氪、IT之家、百度、微博、知乎、BBC、HN）；Polars 列式清洗 + DuckDB Arrow OLAP + jieba 分词 + TF-IDF 余弦聚类；四维异常（Burst Spike / Rank Velocity / Cross-Platform Resonance / Sentiment Shock） | [`services/crawler-etl/`](services/crawler-etl/src/pulsegrid_etl/cli.py) |
+为了省服务器钱，整套线上环境全部白嫖了公有云免费额度：
+
+- **前端（`apps/web`）**：Svelte 5（Runes 语法）+ SvelteKit 静态导出 + TypeScript，托管在 **Cloudflare Pages**。按课程要求没有引 Tailwind、Ant Design 这类现成的 UI/CSS 框架，样式全是自己用原生 CSS（`@layer`、CSS 变量、Subgrid）手写的，图表也是基于 `d3-scale` / `d3-force` 算坐标后用 Canvas 和 SVG 画的。
+- **后端 API（`apps/edge-api`）**：**Cloudflare Workers** + Hono + Zod。结构化元数据与全文索引放 **Cloudflare D1**，长文正文、Gzip 原始抓取报文和 WebP 配图放 **Cloudflare R2**，高频接口读缓存和 SSE 实时通知状态放 **Cloudflare KV**。
+- **爬虫与数据处理（`services/crawler-etl`）**：Python 3.12，`httpx` + `asyncio` 异步抓取（带按域名限流、重试和单源熔断），`Polars` + `DuckDB` + `jieba` + `NumPy` 做清洗、去重、分词聚类和异常检测。线上直接跑在 **GitHub Actions** 的 `ubuntu-latest` 环境里，由外部的 **`cron-job.org`** 每 30 分钟调用 GitHub `/dispatches` 接口触发一次；同时也保留了 `Dockerfile` 和 `docker-compose.yml`，如果要迁到自己的 Linux 云主机上常驻跑也随时能切过去。
 
 ---
 
-## 3. 实测数据集规模与性能压测摘要
+## 开发和部署时踩过的几个坑
 
-> 完整统计与压测原始报告已固化于仓库，可直接附入课程期末论文：
-> - **全量数据集统计说明报告**：[docs/DATASET_REPORT.md](docs/DATASET_REPORT.md)
-> - **全栈性能压测与万条 ETL 基准报告**：[docs/BENCHMARK_REPORT.md](docs/BENCHMARK_REPORT.md)
+记几个实际折腾过程中踩到的真坑，省得以后自己忘了：
 
-### 3.1 真实混合语料入库指标（9/9 源 `healthy`）
-- **D1 结构化新闻实体**：**5,875 条**（核心结构化字段与 TF-IDF 实体完整率 **100%**，摘要完整率 **96.1%**，时序热度快照 **16,500+ 条**，跨报道聚类事件簇 **1,117 个**）。
-- **R2 非结构化数据湖**：清洗后长文 Markdown 语料 `articles/{id}.md` **4,453 篇**（总字数 **91+ 万字**，单篇最长 14,005 字）、原始抓取报文 `raw/{date}/{source}/{run}.json.gz` **100% 关联溯源**、WebP 缩略配图 **385 张**。
-- **四维真实异常检出**：共检出真实异常告警 **221 条**（覆盖 `P1 / P2 / P3` 全级别与 `burst_spike` / `sentiment_shock` / `cross_platform` / `rank_velocity` 全四维；`[模拟演练模式]` 数据通过 `simulated=1` 严格物理隔离）。
+1. **Cloudflare D1 免费版每天 10 万行写入额度一不小心就打满了**
+   刚部署上线时图省事，入库全用了无条件的 `ON CONFLICT DO UPDATE` 和 `INSERT OR REPLACE INTO news_fts`，每轮还顺带把几百条新闻的小时快照全刷一遍。结果没跑几轮就直接报错 `Your account has exceeded D1's free tier daily row write limit`。查了文档才意识到 D1 计费的 `rows_written` 不只算主表行数，每更新一行连带受影响的二级索引、尤其是 FTS5 全文索引的内部影子表先删后插，写放大能翻十倍以上，一轮 900 条新闻能吃掉两三万行写入额度。
+   **解法**：利用 D1 免费版“读多写少”（每天有 500 万行读额度）的特点，在 Worker 入库前先批量 `SELECT` 已存在记录的指纹、热度和内容哈希，没发生实质变化的旧新闻和历史小时快照直接跳过（0 写入），把 `INSERT OR REPLACE INTO news_fts` 彻底改成仅新条目插入一次，再顺手删掉 5 个冗余二级索引、把定时增量目标调到 360 条，单轮写入量直接降到了几百到一千来行。
 
-### 3.2 边缘 API 与大数据 ETL 压测关键数据
-- **边缘热缓存单路读取（`c=1`）**：平均延迟 **13.33 ms**（P50 `12.97 ms`，P95 **17.29 ms**，缓存命中率 **100.0%**，显著低于 <50ms 目标）。
-- **边缘热缓存高并发吞吐（`c=24`）**：**133.84 QPS**，错误率 **0.0%**。
-- **边缘冷缓存 D1 穿透读取（`c=1`）**：平均延迟 **39.75 ms**（P95 **46.62 ms**，0.0% 错误率）。
-- **SSE 20 路并发长连接广播扇出**：送达率 **100.0%**，端到端广播平均延迟 **74.03 ms**（P95 **85.82 ms**）。
-- **Polars + DuckDB + jieba + 四维异常单万条吞吐**：10,000 条真实混合语料全流程总耗时 **27.33 秒**（处理吞吐 **366.0 条/秒**）。
+2. **GitHub Actions 自带的 `schedule` 定时非常不准**
+   最开始在 workflow 里写了 `cron: '*/30 * * * *'`，后来又改成错峰的 `:11` 和 `:41`，但在 Actions 面板里经常延迟几十分钟甚至几个小时不触发。
+   **解法**：把 workflow 里的 `schedule` 彻底删了，只保留 `workflow_dispatch`，然后去 `cron-job.org` 配了一个免费定时任务，每半小时向 GitHub API 的 `/dispatches` 接口发一次 POST 请求，准点率比原生 cron 靠谱太多了。
+
+3. **本地开发样式正常，打包部署到 Pages 后部分控件样式乱掉**
+   本地 `vite dev` 时所有样式顺序都没问题，但静态构建发到 Cloudflare Pages 后，因为 Vite 拆分了 CSS 文件且加载顺序变化，导致后加载的 `@layer` 声明把工具类和组件层叠优先级搞反了；另外生产构建没读到 `.env.production` 时请求会落回本地 `127.0.0.1:8787`。
+   **解法**：在 `apps/web/src/app.html` 的 `<head>` 最顶部内联写死一行 `@layer reset, tokens, base, components, utilities;` 锁死全局优先级，补上生产环境变量并把自定义域名加进 Worker 的 `CORS_ORIGINS` 白名单。
+
+4. **Cloudflare Workers 免费版单次请求 50 个子请求上限**
+   Worker 免费套餐限制单次 HTTP 请求最多发起 50 次子请求（每次往 R2 写一篇正文都算 1 次）。如果爬虫一次性把几百条带正文的新闻塞在一个包里推过去，Worker 中途就会抛异常。所以爬虫推送端默认按每批 30 条切片（Gzip 压缩 + HMAC-SHA256 签名）分批入库。
 
 ---
 
-## 4. Monorepo 工程结构
+## 目录结构
 
 ```text
-pulsegrid/
+.
 ├── apps/
-│   ├── web/                    # Svelte 5 (Runes) + SvelteKit + TS 前端（零第三方 CSS/UI 库）
-│   │   └── src/
-│   │       ├── styles/         #   @layer reset, tokens(oklch), base, motion, layout(subgrid), components, utilities
-│   │       ├── lib/            #   api/ · charts/(Canvas+SVG) · inspector/ · command-palette/ · shell/ · ui/
-│   │       ├── modules/        #   5 大彻底解耦业务功能域：
-│   │       │   ├── live-monitor/     # 01 实时热点监测脉冲流
-│   │       │   ├── trend-analytics/  # 02 热点趋势演化与跨平台共振分析
-│   │       │   ├── anomaly-alerts/   # 03 多维异常告警中心与规则引擎配置
-│   │       │   ├── corpus-explorer/  # 04 结构化+非结构化混合数据湖检索
-│   │       │   └── system-ops/       # 05 节点健康、ETL 审计与报告样本一键导出
-│   │       └── routes/         #   / · /trends · /alerts · /corpus · /ops · /design
-│   └── edge-api/               # Cloudflare Workers + Hono + Zod（D1 + R2 + KV + SSE + HMAC）
+│   ├── web/                  # Svelte 5 前端（5 个功能模块 + 抽屉 + 命令面板 + Canvas/SVG 图表）
+│   └── edge-api/             # Cloudflare Workers 边缘 API（Hono + D1 + R2 + KV + SSE）
 ├── services/
-│   └── crawler-etl/            # Python 3.12+ 容器化 9 源异步爬虫 + Polars/DuckDB/jieba + 四维异常引擎
+│   └── crawler-etl/          # Python 3.12 多源爬虫、Polars/DuckDB/jieba 清洗聚类与异常检测
 ├── packages/
-│   └── shared-types/           # 跨端共享领域类型、D1 行契约与 SSE 协议
+│   └── shared-types/         # 前后端共享的 TypeScript 数据表类型与接口契约
 ├── scripts/
-│   ├── cloudflare/bootstrap.ps1          # Cloudflare D1 / R2 / KV 资源一键初始化脚本
-│   ├── benchmark/load_test.py            # 全栈自动化压测与单万条 ETL 基准脚本
-│   └── export/export_deliverables.py     # Top 100 关联样本 (CSV/JSON/MD) + 全量统计报告 + Parquet 导出器
-├── docs/
-│   ├── ARCHITECTURE.md         # 详细架构、时序图、D1 ER 图、R2/KV 映射与 ADR
-│   ├── DESIGN_SYSTEM.md        # Swiss Neo-Flat 设计令牌、排印、物理动效与 HIG/UX 落地规范
-│   ├── BENCHMARK_REPORT.md     # 实测性能压测报告
-│   └── DATASET_REPORT.md       # 实测全量数据集统计说明报告
-└── DEPLOYMENT.md               # 本地联调、Docker 部署、Cloudflare 上线与答辩演示手册
+│   ├── cloudflare/           # Cloudflare D1 / R2 / KV 资源初始化脚本
+│   ├── benchmark/            # 接口延迟、并发吞吐与万条 ETL 耗时压测脚本
+│   └── export/               # Top 100 样本 (CSV/MD/JSON)、统计报告与 Parquet 离线导出脚本
+├── docs/                     # 架构设计、设计令牌说明、压测结果、数据集统计与答辩笔记
+└── DEPLOYMENT.md             # 云端部署、cron-job.org 配置与 D1 配额排查指南
 ```
 
 ---
 
-## 5. 五分钟快速启动（本地全栈开箱即用）
+## 本地运行与快速上手
 
-> 环境要求：Node.js ≥ 20.18（推荐 22）、pnpm ≥ 9（可通过 `corepack pnpm` 调用）、Python ≥ 3.12（或 Docker Desktop）。
+本地运行需要安装 Node.js（建议 22+）、pnpm（可直接用 Node 自带的 `corepack pnpm`）和 Python 3.12+。Wrangler 会在本地用 Miniflare 模拟 D1、R2 和 KV，不需要先绑信用卡或连云端就能跑通全套流程。
 
 ```bash
-# 1. 安装前端与边缘网关依赖
+# 1. 安装前端和 Worker 依赖
 corepack pnpm install
 
-# 2. 初始化本地模拟 D1 数据库并启动 Cloudflare Edge API (http://127.0.0.1:8787)
+# 2. 复制本地开发密钥，初始化本地模拟 D1 数据库并启动 API (http://127.0.0.1:8787)
 cp apps/edge-api/.dev.vars.example apps/edge-api/.dev.vars
-corepack pnpm db:migrate:local
+corepack pnpm --filter @pulsegrid/edge-api db:migrate:local
 corepack pnpm dev:api
 
-# 3. 运行多源爬虫与大数据 ETL 入库（Docker 一键启动，或使用本地 Python 虚拟环境）
-docker compose -f services/crawler-etl/docker-compose.yml up --build -d
-# （无 Docker 时本地直接运行：cd services/crawler-etl && python -m venv .venv && .venv/Scripts/pip install -e . && .venv/Scripts/pulsegrid-etl run --target-items 5500 --trigger backfill）
+# 3. 另开一个终端，安装并运行一次本地爬虫往本地库里抓一批真实数据
+cd services/crawler-etl
+python -m venv .venv
+# Windows 用 .\.venv\Scripts\pip 和 .\.venv\Scripts\pulsegrid-etl
+# macOS / Linux 用 ./.venv/bin/pip 和 ./.venv/bin/pulsegrid-etl
+.venv/Scripts/pip install -e .
+PULSEGRID_API_BASE=http://127.0.0.1:8787 PULSEGRID_HMAC_SECRET=dev-only-hmac-secret-change-me \
+  .venv/Scripts/pulsegrid-etl run --target-items 360 --trigger manual
 
-# 4. 启动 Svelte 5 前端大盘 (http://localhost:5173)
+# 4. 再开一个终端启动前端 (http://localhost:5173)
 corepack pnpm dev:web
 ```
 
-### 一键运行测试、压测与报告样本导出
+常用检查与脚本命令：
 
 ```bash
-corepack pnpm -r typecheck                         # 全工作区 TS + Svelte 5 Runes + A11y 零警告检查
-corepack pnpm -r test                              # Workerd/Miniflare 边缘集成单测 + 前端工具单测
-python scripts/benchmark/load_test.py              # 生成性能压测报告 (docs/BENCHMARK_REPORT.md)
-python scripts/export/export_deliverables.py       # 导出 Top 100 样本 (CSV/JSON/MD) + 统计报告 + Parquet
+corepack pnpm -r typecheck                   # 前后端 TypeScript 与 Svelte 类型检查
+corepack pnpm -r test                        # 运行 Worker 与前端单元测试
+python scripts/benchmark/load_test.py        # 运行接口与 ETL 压测，输出 docs/BENCHMARK_REPORT.md
+python scripts/export/export_deliverables.py # 导出 Top 100 样本、统计报告与 Parquet 文件
 ```
 
-完整公有云上线指南、答辩现场演示剧本与课程作业提交规范请查阅 **[DEPLOYMENT.md](DEPLOYMENT.md)**。
+线上部署到 Cloudflare、配置 `cron-job.org` 定时触发 GitHub Actions、以及 D1 写入配额排查与恢复的具体步骤，都整理在 [DEPLOYMENT.md](DEPLOYMENT.md) 里。
