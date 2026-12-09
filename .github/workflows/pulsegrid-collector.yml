@@ -1,10 +1,10 @@
 name: PulseGrid crawler
 
 on:
-  schedule:
+  #schedule:
     # Two explicit UTC schedules; keep the existing 30-minute interval.
-    - cron: '11 * * * *'
-    - cron: '41 * * * *'
+    #- cron: '11 * * * *'
+    #- cron: '41 * * * *'
   workflow_dispatch:
 
 permissions:
