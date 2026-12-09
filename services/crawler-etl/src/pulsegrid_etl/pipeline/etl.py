@@ -373,10 +373,13 @@ def run_etl_pipeline(
     clean_items: list[CleanNewsItem] = []
     bytes_content = 0
     item_slopes: dict[str, float | None] = {}
+    seen_item_ids: set[str] = set()
 
     for idx, rec in enumerate(kept_records):
         fp = str(rec["fingerprint"])
         hist = history_map.get(fp)
+        if hist is not None:
+            seen_item_ids.add(str(rec["id"]))
         first_seen = hist.first_seen_at if hist else now_iso
         curr_rank = int(rec["rank_current"]) if rec["rank_current"] is not None else None
         prev_best = hist.rank_best if hist else None
@@ -470,7 +473,7 @@ def run_etl_pipeline(
         ).fetchall()
         for iid, sid, h_val, r_val, pub_hour in item_rows:
             slope = item_slopes.get(iid)
-            if pub_hour and pub_hour != cur_hour_bucket and pub_hour >= "2020-01-01":
+            if iid not in seen_item_ids and pub_hour and pub_hour != cur_hour_bucket and pub_hour >= "2020-01-01":
                 # 发布时刻初始热度基线点（约当前热度的 62%~88%，确定性由哈希派生，非随机抖动）
                 seed_ratio = 0.62 + (int(iid[:4], 16) % 27) / 100.0
                 init_heat = max(1_000, int(h_val * seed_ratio))
