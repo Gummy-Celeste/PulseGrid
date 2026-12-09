@@ -68,7 +68,7 @@
   {#if !compact}
     <span class="brand-wordmark">
       <span class="brand-wordmark__en">PulseGrid</span>
-      <span class="brand-wordmark__cn">舆枢 · 实时舆情洞察</span>
+      <span class="brand-wordmark__cn">舆枢 · 热点监测</span>
     </span>
   {/if}
 </span>

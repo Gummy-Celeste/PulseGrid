@@ -34,7 +34,6 @@
   <header class="page-head">
     <div class="page-head__titles">
       <h1>趋势演化与跨平台共振</h1>
-      <p class="page-head__subtitle">洞察多平台热度时序脉络，识别跨媒体同步发酵的焦点议题</p>
     </div>
 
     <div class="cluster">
@@ -90,7 +89,7 @@
         <div class="panel__head">
           <div class="stack" style="gap: 2px">
             <h2 class="section__title">跨平台事件共振图谱</h2>
-            <span class="text-xs text-3">点击任意议题行或节点可穿透查阅各平台关联报道</span>
+            <span class="text-xs text-3">点击议题行或节点查看各平台关联报道</span>
           </div>
           <SegmentedControl
             compact
@@ -173,7 +172,7 @@
       <section class="section">
         <div class="section__head">
           <h2 class="section__title">跨媒体平台议题共现强度</h2>
-          <span class="text-xs text-3">统计不同媒体同步跟进同一热点议题的频次与聚合热度</span>
+          <span class="text-xs text-3">同时报道同一话题的平台组合与热度</span>
         </div>
         <div class="ta-co-grid">
           {#each store.resonance.platform_links.slice(0, 12) as lk (`${lk.source_a}-${lk.source_b}`)}

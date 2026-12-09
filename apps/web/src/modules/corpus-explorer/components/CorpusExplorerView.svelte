@@ -76,7 +76,6 @@
   <header class="page-head">
     <div class="page-head__titles">
       <h1>全网资讯语料库</h1>
-      <p class="page-head__subtitle">按来源平台、内容领域与情感倾向多维筛选，穿透查阅归档正文与原始采集快照</p>
     </div>
 
     <div class="cluster">

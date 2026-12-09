@@ -62,7 +62,6 @@
   <header class="page-head">
     <div class="page-head__titles">
       <h1>系统状态与数据中心</h1>
-      <p class="page-head__subtitle">实时监控各采集节点运行健康度、数据处理流水线吞吐表现与开放数据集导出</p>
     </div>
 
     <div class="cluster">
@@ -89,7 +88,7 @@
         label="数据源节点状态"
         value={store.sources.length ? `${healthyCount} / ${store.sources.length}` : null}
         dir="up"
-        delta="多源采集与实时同步链路正常"
+        delta="采集节点在线"
       />
       <MetricCard
         label="归档内容总规模"
@@ -115,7 +114,6 @@
     <section class="section">
       <div class="section__head">
         <h2 class="section__title">数据资产导出与态势报告</h2>
-        <span class="text-xs text-3">支持实时导出标准表格、Markdown 摘要与结构化 JSON 数据</span>
       </div>
 
       <div class="so-export-grid">
@@ -124,7 +122,7 @@
             <span class="badge so-tag">精选样本集</span>
             <h3>热门样本快照（TOP 100）</h3>
             <p class="text-xs text-2">
-              按实时热度排序导出前 100 条热点事件样本，完整包含来源平台、领域分类、核心实体关键词、情感倾向评分、原文链接及正文摘录。
+              按热度排序的前 100 条热点样本，含来源、分类、关键词、情感评分及正文摘录。
             </p>
           </div>
           <div class="cluster">
@@ -148,7 +146,7 @@
             <span class="badge so-tag">全局统计摘要</span>
             <h3>全量数据态势统计报告</h3>
             <p class="text-xs text-2">
-              自动汇总全站收录规模、核心字段完整度、全文归档覆盖率、各平台来源占比、情感倾向结构、多维异常告警分布及数据处理吞吐指标。
+              汇总当前收录总量、字段完整度、各平台占比、情感分布与告警统计。
             </p>
           </div>
           <div class="cluster">
@@ -180,7 +178,6 @@
     <section class="section">
       <div class="section__head">
         <h2 class="section__title">数据源采集节点运行状态</h2>
-        <span class="text-xs text-3">实时监测各站点连通性、熔断保护状态与最近同步时间</span>
       </div>
       <div class="so-sources-grid">
         {#each store.sources as src (src.id)}

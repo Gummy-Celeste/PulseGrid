@@ -81,7 +81,6 @@
   <header class="page-head">
     <div class="page-head__titles">
       <h1>实时热点脉冲</h1>
-      <p class="page-head__subtitle">采集任务独立运行，刷新视图只读取已入库数据。</p>
       <p class="text-xs text-3">
         最近入库（北京时间）：{#if lastIngestAt}<time datetime={lastIngestAt}>{ingestTimeFormat.format(new Date(lastIngestAt))}</time>{:else}暂无数据{/if}
       </p>
