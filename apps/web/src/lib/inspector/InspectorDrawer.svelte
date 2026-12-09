@@ -422,7 +422,7 @@
             <section class="section">
               <div class="section__head">
                 <h3 class="section__title">核心实体关键词</h3>
-                <span class="text-xs text-3">点击穿透检索相关报道</span>
+                <span class="text-xs text-3">点击检索相关报道</span>
               </div>
               <div class="cluster">
                 {#each itemDetail.entities as ent (ent)}
@@ -643,8 +643,8 @@
         {#if alertDetail.ai_summary}
           <section class="section">
             <div class="section__head">
-              <h3 class="section__title">事件脉络与舆情研判</h3>
-              <span class="badge">{alertDetail.ai_summary_source === 'workers_ai' ? '智能摘要研判' : '多维规则研判'}</span>
+              <h3 class="section__title">告警摘要</h3>
+              <span class="badge">{alertDetail.ai_summary_source === 'workers_ai' ? 'AI 摘要' : '规则摘要'}</span>
             </div>
             <div class="panel panel__body">
               <p class="ins-prose">{alertDetail.ai_summary}</p>

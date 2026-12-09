@@ -129,7 +129,7 @@
               <Icon name="flask" size={15} />
               <strong class="text-sm">异常演练与推送测试</strong>
             </div>
-            <p class="text-xs text-2">生成带「模拟演练」标记的测试告警并验证实时推送链路，与正式监测数据及统计报告严格隔离。</p>
+            <p class="text-xs text-2">生成一条测试告警验证实时推送，不计入正式统计。</p>
 
             <div class="sim-controls">
               <select bind:value={simKind} aria-label="演练异常维度">

@@ -64,7 +64,6 @@
   <header class="page-head">
     <div class="page-head__titles">
       <h1>异常告警中心</h1>
-      <p class="page-head__subtitle">基于热度突增、排名跃升、跨平台共振与情绪突变四维模型实时预警</p>
     </div>
 
     <div class="cluster">
@@ -245,7 +244,7 @@
           <div class="stack" style="gap: 4px">
             <span class="badge aa-dim-tag">维度一 · 热度突增</span>
             <h3>热度爆发异常（Modified Z + EWMA）</h3>
-            <p class="text-xs text-2">基于中位数与绝对中位差抗极值干扰，当偏离度或环比增幅超越动态基线时触发预警。</p>
+            <p class="text-xs text-2">当前热度明显偏离近期中位数基线时触发。</p>
           </div>
           <label class="aa-field">
             <span>异常偏离度 Z 触发阈值</span>
@@ -269,7 +268,7 @@
           <div class="stack" style="gap: 4px">
             <span class="badge aa-dim-tag">维度二 · 排名跃升</span>
             <h3>新上榜与位次跃升异常</h3>
-            <p class="text-xs text-2">监测各大热榜数据源在短时间内位次剧烈拉升或首次上榜即空降头部的焦点事件。</p>
+            <p class="text-xs text-2">短时间内榜单排名大幅上升，或新上榜直接进入前几名。</p>
           </div>
           <label class="aa-field">
             <span>单周期最小跃升位次 (位)</span>
@@ -284,8 +283,8 @@
         <div class="aa-rule-card">
           <div class="stack" style="gap: 4px">
             <span class="badge aa-dim-tag">维度三 · 跨平台共振</span>
-            <h3>多平台同步发酵异常</h3>
-            <p class="text-xs text-2">识别短时间内在多个不同媒体平台同步登榜、形成跨平台传播共振的社会热点议题。</p>
+            <h3>多平台同步上榜异常</h3>
+            <p class="text-xs text-2">同一话题在时间窗口内同时出现在多个不同平台。</p>
           </div>
           <label class="aa-field">
             <span>最少同步上榜平台数 (个)</span>
@@ -301,7 +300,7 @@
           <div class="stack" style="gap: 4px">
             <span class="badge aa-dim-tag">维度四 · 情绪突变</span>
             <h3>负面舆情骤升异常</h3>
-            <p class="text-xs text-2">聚焦高热度头部事件，当负面情绪占比显著偏离全网动态情感基线时及时发出预警。</p>
+            <p class="text-xs text-2">高热度事件中负面报道占比明显高于全站均值。</p>
           </div>
           <label class="aa-field">
             <span>高热度监测分位门槛 (Top %)</span>
@@ -325,7 +324,7 @@
       </div>
       <div class="panel__body stack">
         <p class="text-sm text-2">
-          用于验证“异常触发 → 智能摘要研判 → 实时消息广播 → 告警详情追踪”完整响应链路。所有测试记录均携带「模拟演练」标识，与正式监测数据及统计导出报告严格隔离。
+          手动生成一条带「模拟演练」标记的测试告警，用于验证推送与通知流程，不计入正式统计数据。
         </p>
         {#if !session.unlocked}
           <p class="text-xs text-2">请先点击右上角「管理模式」验证管理员权限以启用演练沙盒。</p>

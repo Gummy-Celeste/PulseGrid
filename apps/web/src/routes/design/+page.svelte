@@ -52,7 +52,6 @@
   <header class="page-head">
     <div class="page-head__titles">
       <h1>设计系统基准</h1>
-      <p class="page-head__subtitle">Apple HIG × Google Material Clarity 视觉令牌与原子组件规范</p>
     </div>
     <div class="cluster">
       <div class="segmented" role="radiogroup" aria-label="主题">
