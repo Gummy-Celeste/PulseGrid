@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="PulseGrid 舆枢 — 社会热点新闻实时监测系统" />
+    <link rel="icon" href="%sveltekit.assets%/favicon.svg" type="image/svg+xml" />
+    <title>PulseGrid 舆枢</title>
+    <style>@layer reset, tokens, base, components, utilities;</style>
+    <script>
+      /* 首帧前同步应用已保存主题，消除主题闪烁（FOUC）。
+         'system' 或无记录时不设置 data-theme，交由 CSS 的 prefers-color-scheme 决定。 */
+      try {
+        var t = localStorage.getItem('pg-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+    %sveltekit.head%
+  </head>
+  <body data-sveltekit-preload-data="hover">
+    <div style="display: contents">%sveltekit.body%</div>
+  </body>
+</html>

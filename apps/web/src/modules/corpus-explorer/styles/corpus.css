@@ -1,0 +1,157 @@
+@layer components {
+  .ce-layout {
+    display: grid;
+    grid-template-columns: 16rem minmax(0, 1fr);
+    gap: var(--sp-5);
+    align-items: start;
+  }
+
+  @container page (max-inline-size: 56rem) {
+    .ce-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .ce-facets {
+    display: grid;
+    gap: var(--sp-4);
+    padding: var(--sp-5);
+    background: var(--bg-surface);
+    border-radius: var(--radius-3);
+    box-shadow: var(--shadow-card);
+  }
+
+  .ce-facet-list {
+    display: grid;
+    gap: 2px;
+  }
+
+  .ce-plat-dot {
+    display: inline-block;
+    inline-size: 0.45rem;
+    block-size: 0.45rem;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .ce-clear-btn {
+    font-size: var(--fs-xs);
+    color: var(--accent);
+    font-weight: var(--fw-medium);
+  }
+  .ce-clear-btn:hover {
+    text-decoration: underline;
+  }
+
+  .ce-facet-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-2);
+    inline-size: 100%;
+    min-block-size: 2.125rem;
+    padding-inline: 0.625rem;
+    border-radius: var(--radius-2);
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+  }
+  .ce-facet-btn:hover {
+    background: var(--bg-control);
+    color: var(--ink-1);
+  }
+  .ce-facet-btn[aria-pressed='true'] {
+    background: var(--accent-chip);
+    color: var(--accent);
+    font-weight: var(--fw-semibold);
+  }
+  .ce-facet-btn[aria-pressed='true'] .text-3 {
+    color: var(--accent);
+  }
+
+  /* Google Material Clarity 全圆角同心胶囊搜索栏（外高 48px / R=24px，内缩 5px，按钮高 38px / R=19px） */
+  .ce-searchbar {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    block-size: 3rem;
+    padding: 0.3125rem 0.3125rem 0.3125rem 1.125rem;
+    background: var(--bg-surface);
+    border: var(--hairline) solid var(--line-2);
+    border-radius: var(--radius-full);
+    box-shadow: var(--shadow-card);
+    transition:
+      border-color var(--dur-fast) var(--ease-standard),
+      box-shadow var(--dur-fast) var(--ease-standard);
+  }
+  .ce-searchbar:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-ring), var(--shadow-card);
+  }
+  .ce-searchbar__icon {
+    display: inline-flex;
+    color: var(--ink-3);
+    flex-shrink: 0;
+  }
+  .ce-searchbar input,
+  .ce-searchbar input:hover,
+  .ce-searchbar input:focus,
+  .ce-searchbar input:focus-visible {
+    flex: 1;
+    min-inline-size: 0;
+    min-block-size: 2.25rem;
+    padding-inline: var(--sp-1);
+    border: 0 !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    font-size: 0.9375rem;
+    color: var(--ink-1);
+  }
+  .ce-searchbar__clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    border-radius: 50%;
+    color: var(--ink-3);
+    flex-shrink: 0;
+  }
+  .ce-searchbar__clear:hover {
+    background: var(--bg-control);
+    color: var(--ink-1);
+  }
+  .ce-searchbar__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    block-size: 2.375rem;
+    min-block-size: 2.375rem;
+    padding-inline: 1.375rem;
+    border-radius: var(--radius-full);
+    background: var(--accent);
+    color: #ffffff;
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-semibold);
+    line-height: 1;
+    white-space: nowrap;
+    box-shadow: 0 1px 2px rgba(0, 113, 227, 0.22);
+    transition:
+      background-color var(--dur-instant) var(--ease-standard),
+      transform var(--dur-instant) var(--ease-standard);
+  }
+  .ce-searchbar__btn:hover {
+    background: var(--accent-hover);
+  }
+
+  .ce-lake-tags {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .ce-tag-body {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+}

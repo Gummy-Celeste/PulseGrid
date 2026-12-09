@@ -1,0 +1,13 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   PulseGrid · index.css — 设计系统入口
+   层叠顺序在此一次性声明；之后各文件各自 `@layer xxx { … }`，顺序即优先级（后者胜）。
+   ═══════════════════════════════════════════════════════════════════════════ */
+@layer reset, tokens, base, components, utilities;
+
+@import "./reset.css";
+@import "./tokens.css";
+@import "./base.css";
+@import "./motion.css";
+@import "./layout.css";
+@import "./components.css";
+@import "./utilities.css";

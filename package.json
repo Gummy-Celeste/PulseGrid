@@ -1,0 +1,24 @@
+{
+  "name": "pulsegrid",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PulseGrid（舆枢）— 社会热点新闻数据爬取与公有云实时监测系统",
+  "license": "UNLICENSED",
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=20.18.0",
+    "pnpm": ">=9"
+  },
+  "scripts": {
+    "dev:web": "pnpm --filter @pulsegrid/web dev",
+    "dev:api": "pnpm --filter @pulsegrid/edge-api dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "lint:py": "ruff check services scripts && ruff format --check services scripts",
+    "bench": "python scripts/benchmark/load_test.py",
+    "export:deliverables": "python scripts/export/export_deliverables.py",
+    "db:migrate:local": "pnpm --filter @pulsegrid/edge-api db:migrate:local",
+    "cf:bootstrap": "pwsh -File scripts/cloudflare/bootstrap.ps1"
+  }
+}

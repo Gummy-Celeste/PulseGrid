@@ -1,0 +1,66 @@
+name: PulseGrid crawler
+
+on:
+  #schedule:
+    # Two explicit UTC schedules; keep the existing 30-minute interval.
+    #- cron: '11 * * * *'
+    #- cron: '41 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pulsegrid-crawler
+  cancel-in-progress: false
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: services/crawler-etl
+    env:
+      PULSEGRID_API_BASE: ${{ secrets.PULSEGRID_API_BASE }}
+      PULSEGRID_HMAC_SECRET: ${{ secrets.PULSEGRID_HMAC_SECRET }}
+      CRAWL_CONCURRENCY: '8'
+      CRAWL_TARGET_ITEMS: '900'
+      CRAWL_STATE_DIR: /tmp/pulsegrid-state
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: services/crawler-etl/pyproject.toml
+
+      - name: Install crawler
+        run: python -m pip install --upgrade pip && python -m pip install .
+
+      - name: Validate required secrets
+        shell: bash
+        run: |
+          if [[ -z "$PULSEGRID_API_BASE" || -z "$PULSEGRID_HMAC_SECRET" ]]; then
+            echo "::error::Set repository secrets PULSEGRID_API_BASE and PULSEGRID_HMAC_SECRET before running this workflow."
+            exit 1
+          fi
+          case "$PULSEGRID_API_BASE" in
+            https://*) ;;
+            *) echo "::error::PULSEGRID_API_BASE must be an HTTPS Worker root URL."; exit 1 ;;
+          esac
+
+      - name: Run one crawl and ingest
+        shell: bash
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            schedule) trigger=schedule ;;
+            workflow_dispatch) trigger=manual ;;
+            *) echo "::error::Unexpected trigger: $GITHUB_EVENT_NAME"; exit 1 ;;
+          esac
+          echo "Crawler trigger: $trigger ($GITHUB_EVENT_NAME)"
+          pulsegrid-etl run --target-items "$CRAWL_TARGET_ITEMS" --trigger "$trigger"

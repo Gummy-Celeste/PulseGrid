@@ -1,0 +1,116 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   PulseGrid · motion.css — Apple 阻尼物理动效与无障碍降级
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@layer base {
+  :where(a, button, input, select, textarea, summary, [role="button"], [role="tab"], [role="option"], [role="menuitem"]) {
+    transition:
+      background-color var(--dur-instant) var(--ease-standard),
+      border-color var(--dur-instant) var(--ease-standard),
+      box-shadow var(--dur-fast) var(--ease-standard),
+      color var(--dur-instant) var(--ease-standard),
+      opacity var(--dur-instant) var(--ease-standard),
+      transform var(--dur-instant) var(--ease-standard);
+  }
+
+  :where(button, [role="button"]):active:not(:disabled, [aria-disabled="true"], .segmented__item) {
+    transform: scale(0.985);
+  }
+
+  /* ── View Transitions 平滑主题过渡 ──────────────────────────────────── */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: var(--dur-theme);
+    animation-timing-function: var(--ease-standard);
+    mix-blend-mode: normal;
+  }
+  ::view-transition-old(root) { animation-name: pg-fade-out; }
+  ::view-transition-new(root) { animation-name: pg-fade-in; }
+
+  :root.theme-animating,
+  :root.theme-animating body,
+  :root.theme-animating :where(header, nav, main, aside, section, article, dialog, button, input, a, li, td, th, tr) {
+    transition:
+      background-color var(--dur-theme) var(--ease-standard),
+      border-color var(--dur-theme) var(--ease-standard),
+      color var(--dur-theme) var(--ease-standard) !important;
+  }
+
+  @keyframes pg-fade-in  { from { opacity: 0 } to { opacity: 1 } }
+  @keyframes pg-fade-out { from { opacity: 1 } to { opacity: 0 } }
+
+  @keyframes pg-spotlight-in {
+    from { opacity: 0; transform: translateY(-10px) scale(0.975); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  @keyframes pg-skeleton-pulse {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.48; }
+  }
+
+  @keyframes pg-live-dot {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50%      { transform: scale(0.78); opacity: 0.55; }
+  }
+
+  .motion-fade-in  { animation: pg-fade-in var(--dur-base) var(--ease-standard) both; }
+  .motion-pop-in   { animation: pg-spotlight-in var(--dur-base) var(--ease-spring) both; }
+  .motion-skeleton { animation: pg-skeleton-pulse 1.5s var(--ease-standard) infinite; }
+  .motion-live-dot { animation: pg-live-dot 2s var(--ease-standard) infinite; }
+
+  /* ── 原生 <dialog> macOS Spotlight 进出动画 ───────────────────────────── */
+  dialog.pg-dialog {
+    transition:
+      opacity 220ms var(--ease-spring),
+      transform 220ms var(--ease-spring),
+      overlay 220ms allow-discrete,
+      display 220ms allow-discrete;
+  }
+  dialog.pg-dialog:not([open]) {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.975);
+  }
+  @starting-style {
+    dialog.pg-dialog[open] {
+      opacity: 0;
+      transform: translateY(-10px) scale(0.975);
+    }
+  }
+
+  dialog::backdrop {
+    background: var(--scrim);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    transition:
+      opacity 220ms var(--ease-standard),
+      overlay 220ms allow-discrete,
+      display 220ms allow-discrete;
+  }
+  dialog:not([open])::backdrop { opacity: 0; }
+  @starting-style {
+    dialog[open]::backdrop { opacity: 0; }
+  }
+
+  /* ── prefers-reduced-motion 全面无障碍降级 ────────────────────────────── */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      animation-delay: 0s !important;
+      transition-duration: 0.001ms !important;
+      transition-delay: 0s !important;
+      scroll-behavior: auto !important;
+    }
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation-duration: 0.001ms !important;
+    }
+    .motion-live-dot,
+    .motion-skeleton {
+      animation: none !important;
+    }
+  }
+}

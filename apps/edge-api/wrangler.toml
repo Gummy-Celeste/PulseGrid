@@ -1,0 +1,134 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# PulseGrid · Edge API — wrangler.toml
+# ───────────────────────────────────────────────────────────────────────────
+# 设计目标
+#   1. Free Tier 开箱即用：仅依赖 Workers + D1 + R2 + KV（均有免费额度），无需付费计划。
+#   2. 本地零配置：`wrangler dev --local` 使用 Miniflare 本地模拟 D1/R2/KV，数据持久化在 .wrangler/state。
+#   3. 付费增强可选：Durable Objects / Queues / Containers / Workers AI 均以注释块预留，取消注释即启用。
+#
+# 初始化真实云资源：scripts/cloudflare/bootstrap.ps1 （自动创建 D1 / R2 / KV 并回填下方 id）
+# ═══════════════════════════════════════════════════════════════════════════
+
+name = "pulsegrid-api"
+main = "src/index.ts"
+compatibility_date = "2025-02-04"
+compatibility_flags = ["nodejs_compat"]
+
+# 观测：Free Tier 同样可用
+[observability]
+enabled = true
+
+# ── 非敏感环境变量 ────────────────────────────────────────────────────────
+[vars]
+ENVIRONMENT = "local"
+# 允许访问 API 的前端源（逗号分隔）。本地开发默认放行 Vite dev / preview。
+CORS_ORIGINS = "http://localhost:5173,http://localhost:4173,http://127.0.0.1:5173,http://127.0.0.1:4173"
+# Ingestion 请求时间戳允许漂移（秒），防重放
+INGEST_MAX_SKEW_SECONDS = "300"
+# 单次批次最多条目数（受 Free Tier Worker 单请求 50 个子请求上限保护：每篇正文 1 次 R2 PUT）
+INGEST_MAX_ITEMS = "35"
+# KV 缓存 TTL（秒）
+CACHE_TTL_HOT_BOARD = "30"
+CACHE_TTL_KPI = "60"
+# SSE 心跳与轮询参数（秒）。Free Tier 单次 Worker 请求仅计 CPU 时间，轻量心跳可长时间保持。
+SSE_HEARTBEAT_SECONDS = "15"
+SSE_POLL_SECONDS = "4"
+SSE_MAX_LIFETIME_SECONDS = "300"
+# 功能开关（付费增强，默认关闭 → 自动降级到 Free Tier 路径）
+FEATURE_WORKERS_AI = "false"        # true → 告警事件调用 Workers AI 生成研判摘要，失败自动降级为规则摘要
+FEATURE_DURABLE_OBJECTS = "false"   # true → SSE 广播改走 Durable Object 扇出（跨 isolate 一致）
+FEATURE_QUEUES = "false"            # true → Ingestion 后处理（聚类 / AI 摘要）异步入队
+FEATURE_SIMULATION = "true"         # [模拟演练模式] 异常注入端点是否可用（答辩演示用，线上可关）
+
+# 机密（不要写在这里）：
+#   INGEST_HMAC_SECRET   → 本地写入 .dev.vars；线上 `wrangler secret put INGEST_HMAC_SECRET`
+#   ADMIN_API_TOKEN      → 同上
+
+# ── D1：结构化数据（SQLite 边缘关系库）────────────────────────────────────
+# database_id 在本地模拟下可保持占位值；bootstrap.ps1 会将真实 id 写入 production 环境。
+[[d1_databases]]
+binding = "DB"
+database_name = "pulsegrid"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# ── R2：非结构化数据湖 ────────────────────────────────────────────────────
+[[r2_buckets]]
+binding = "LAKE"
+bucket_name = "pulsegrid-lake"
+
+# ── KV：热榜聚合 / KPI / 去重指纹缓存 ─────────────────────────────────────
+[[kv_namespaces]]
+binding = "CACHE"
+id = "00000000000000000000000000000000"
+
+# ═════════════════════ 付费增强（Workers Paid）— 默认注释 ═════════════════════
+
+# ── Workers AI：边缘 LLM 研判摘要（含免费额度；本地开发需 --remote，故默认关闭）──
+# [ai]
+# binding = "AI"
+
+# ── Durable Objects：SSE / WebSocket 实时扇出中枢 ──
+# [[durable_objects.bindings]]
+# name = "REALTIME_HUB"
+# class_name = "RealtimeHub"
+#
+# [[migrations]]
+# tag = "v1"
+# new_sqlite_classes = ["RealtimeHub"]   # SQLite-backed DO 在免费计划同样可用
+
+# ── Queues：Ingestion 后处理异步化 ──
+# [[queues.producers]]
+# binding = "POSTPROCESS_QUEUE"
+# queue = "pulsegrid-postprocess"
+#
+# [[queues.consumers]]
+# queue = "pulsegrid-postprocess"
+# max_batch_size = 20
+# max_batch_timeout = 5
+
+# ── Cloudflare Containers：将 services/crawler-etl 托管到 Cloudflare（Beta）──
+# [[containers]]
+# class_name = "CrawlerContainer"
+# image = "../../services/crawler-etl/Dockerfile"
+# max_instances = 1
+
+# ── Cron Triggers：定时拉取源健康度 / 清理过期缓存（免费计划支持）──
+# [triggers]
+# crons = ["*/10 * * * *"]
+
+# ═════════════════════════ 生产环境 ═════════════════════════
+[env.production]
+name = "pulsegrid-api"
+workers_dev = true
+
+[env.production.vars]
+ENVIRONMENT = "production"
+CORS_ORIGINS = "https://gummy.dpdns.org,https://www.gummy.dpdns.org,https://pulsegrid-bkn.pages.dev,https://0f76eba3.pulsegrid-bkn.pages.dev"
+INGEST_MAX_SKEW_SECONDS = "300"
+INGEST_MAX_ITEMS = "35"
+CACHE_TTL_HOT_BOARD = "30"
+CACHE_TTL_KPI = "60"
+SSE_HEARTBEAT_SECONDS = "15"
+SSE_POLL_SECONDS = "4"
+SSE_MAX_LIFETIME_SECONDS = "300"
+FEATURE_WORKERS_AI = "false"
+FEATURE_DURABLE_OBJECTS = "false"
+FEATURE_QUEUES = "false"
+FEATURE_SIMULATION = "true"
+
+# 下列 id 由 scripts/cloudflare/bootstrap.ps1 创建资源后回填
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "pulsegrid"
+database_id = "26d70d2b-5bc9-455f-bc3e-1f79ac39b448"
+migrations_dir = "migrations"
+
+[[env.production.r2_buckets]]
+binding = "LAKE"
+bucket_name = "pulsegrid-lake"
+
+[[env.production.kv_namespaces]]
+binding = "CACHE"
+id = "2eb231296eb84f66b8225effade2adeb"
+
