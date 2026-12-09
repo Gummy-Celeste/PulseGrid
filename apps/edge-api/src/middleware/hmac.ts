@@ -55,10 +55,15 @@ export const hmacAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
   } catch {
     throw new ApiError(409, 'REPLAYED_NONCE', 'nonce 已被使用');
   }
-  // 顺带清理窗口外的旧 nonce（保持表极小）
-  c.executionCtx.waitUntil(
-    c.env.DB.prepare('DELETE FROM ingest_nonces WHERE ts < ?').bind(nowSec - Math.ceil(skew / 1000) * 2).run().then(() => undefined, () => undefined)
-  );
+  // 抽样清理窗口外的过期 nonce（约 1/16 请求触发一次，避免每个分片都发起额外 DELETE 写事务）
+  if ((nonce.charCodeAt(0) & 0x0f) === 0) {
+    c.executionCtx.waitUntil(
+      c.env.DB.prepare('DELETE FROM ingest_nonces WHERE ts < ?')
+        .bind(nowSec - Math.ceil(skew / 1000) * 2)
+        .run()
+        .then(() => undefined, () => undefined)
+    );
+  }
 
   c.set('rawBody', body);
   await next();
