@@ -1,8 +1,15 @@
 import type { ApiMeta } from './types';
 
-export const API_BASE: string =
-  (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, '') ??
-  (import.meta.env.DEV ? '' : 'http://127.0.0.1:8787');
+function normalizeApiBase(raw: string | undefined): string {
+  const trimmed = raw?.trim();
+  if (!trimmed) return import.meta.env.DEV ? '' : 'http://127.0.0.1:8787';
+  const cleaned = trimmed.replace(/\/+$/, '').replace(/\/api$/i, '');
+  if (/^(https?:\/\/|\/)/i.test(cleaned)) return cleaned;
+  const isLocal = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(cleaned);
+  return `${isLocal ? 'http' : 'https'}://${cleaned}`;
+}
+
+export const API_BASE: string = normalizeApiBase(import.meta.env.VITE_API_BASE as string | undefined);
 
 export class ApiRequestError extends Error {
   constructor(
@@ -31,11 +38,24 @@ interface CacheEntry {
  *  · 页面刷新（F5）时可从 sessionStorage 即时水合上次快照，同时后台静默回源刷新
  *  · 瞬时网络抖动或本地代理端口波动（500/502/503/504）自动快速重试，避免偶发报错中断阅读
  */
-const STORAGE_PREFIX = 'pg.swr.v1:';
+const LEGACY_STORAGE_PREFIX = 'pg.swr.v1:';
+const STORAGE_PREFIX = 'pg.swr.v2:';
 const MAX_PERSIST_CHARS = 180_000;
 const memory = new Map<string, CacheEntry>();
 const inflight = new Map<string, Promise<Envelope<unknown>>>();
 let tokenProvider: () => string | null = () => null;
+
+// 启动时清理历史旧版缓存前缀，防止曾被异常响应污染的本地快照引发渲染故障
+if (typeof sessionStorage !== 'undefined') {
+  try {
+    for (let i = sessionStorage.length - 1; i >= 0; i--) {
+      const k = sessionStorage.key(i);
+      if (k?.startsWith(LEGACY_STORAGE_PREFIX)) sessionStorage.removeItem(k);
+    }
+  } catch {
+    /* ignore */
+  }
+}
 
 function readPersisted(path: string): CacheEntry | null {
   if (typeof sessionStorage === 'undefined') return null;
@@ -110,13 +130,41 @@ export function peekCache<T>(path: string, maxAgeMs = 20_000): Envelope<T> | nul
   return hit && Date.now() - hit.at < maxAgeMs ? (hit.value as Envelope<T>) : null;
 }
 
+function isJsonResponse(res: Response): boolean {
+  const ct = (res.headers.get('content-type') ?? '').toLowerCase();
+  return ct.includes('application/json') || ct.includes('+json');
+}
+
 async function parseError(res: Response): Promise<ApiRequestError> {
-  try {
-    const body = (await res.json()) as { error?: { code?: string; message?: string } };
-    return new ApiRequestError(res.status, body.error?.code ?? 'HTTP_ERROR', body.error?.message ?? `服务响应异常 (HTTP ${res.status})`);
-  } catch {
-    return new ApiRequestError(res.status, 'HTTP_ERROR', `服务连接繁忙，请稍后重试 (HTTP ${res.status})`);
+  if (isJsonResponse(res)) {
+    try {
+      const body = (await res.json()) as { error?: { code?: string; message?: string } };
+      return new ApiRequestError(
+        res.status,
+        body.error?.code ?? 'HTTP_ERROR',
+        body.error?.message ?? `服务响应异常 (HTTP ${res.status})`
+      );
+    } catch {
+      /* fallthrough */
+    }
   }
+  return new ApiRequestError(res.status, 'HTTP_ERROR', `服务连接繁忙，请稍后重试 (HTTP ${res.status})`);
+}
+
+async function readJsonPayload<T>(res: Response): Promise<{ data: T; meta?: ApiMeta }> {
+  if (!isJsonResponse(res)) {
+    throw new ApiRequestError(res.status, 'NON_JSON_RESPONSE', '数据服务返回了非 JSON 响应，请稍后刷新重试');
+  }
+  let body: unknown;
+  try {
+    body = await res.json();
+  } catch {
+    throw new ApiRequestError(res.status, 'INVALID_JSON', '数据服务响应解析失败，请稍后刷新重试');
+  }
+  if (!body || typeof body !== 'object' || !('data' in body) || (body as { data?: unknown }).data === undefined) {
+    throw new ApiRequestError(res.status, 'INVALID_ENVELOPE', '数据服务返回结构不完整');
+  }
+  return body as { data: T; meta?: ApiMeta };
 }
 
 function isTransientStatus(status: number): boolean {
@@ -168,8 +216,11 @@ export async function apiGet<T>(path: string, opts: GetOptions = {}): Promise<En
       if (stale && isTransientStatus(res.status)) return stale;
       throw await parseError(res);
     }
-    const body = (await res.json()) as { data: T; meta: ApiMeta };
-    const env: Envelope<T> = { data: body.data, meta: body.meta };
+    const body = await readJsonPayload<T>(res);
+    const env: Envelope<T> = {
+      data: body.data,
+      meta: body.meta ?? { cache: 'BYPASS', took_ms: 0 }
+    };
     if (ttl > 0) {
       const entry: CacheEntry = { at: Date.now(), value: env };
       memory.set(path, entry);
@@ -203,7 +254,7 @@ async function authed<T>(method: string, path: string, body?: unknown, token?: s
     ...(body !== undefined ? { body: JSON.stringify(body) } : {})
   });
   if (!res.ok) throw await parseError(res);
-  const json = (await res.json()) as { data: T };
+  const json = await readJsonPayload<T>(res);
   return json.data;
 }
 

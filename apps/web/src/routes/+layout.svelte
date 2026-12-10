@@ -15,6 +15,7 @@
   import { theme } from '$lib/theme/theme.svelte';
   import BrandMark from '$lib/ui/BrandMark.svelte';
   import Button from '$lib/ui/Button.svelte';
+  import EmptyState from '$lib/ui/EmptyState.svelte';
   import Icon, { type IconName } from '$lib/ui/Icon.svelte';
 
   let { children } = $props();
@@ -65,8 +66,8 @@
     navItems.find((n) => (n.href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(n.href)))
   );
 
-  const p1Count = $derived(shellKpi?.alerts.active.P1 ?? 0);
-  const simActive = $derived(shellKpi?.alerts.simulated_active ?? 0);
+  const p1Count = $derived(shellKpi?.alerts?.active?.P1 ?? 0);
+  const simActive = $derived(shellKpi?.alerts?.simulated_active ?? 0);
 
   async function clearSimFromBanner() {
     if (!session.unlocked) return;
@@ -111,7 +112,7 @@
         ></i>
         <span>{stream.status === 'live' ? '实时同步' : stream.status === 'reconnecting' ? '重连中' : '就绪'}</span>
       </span>
-      {#if shellKpi}
+      {#if shellKpi?.items?.total != null}
         <span class="badge num topbar__vol" title="已收录实时热点与新闻总量">已收录 {fmtInt(shellKpi.items.total)} 条</span>
       {/if}
     </div>
@@ -157,14 +158,32 @@
           {/if}
         </div>
       {/if}
-      {@render children()}
+      <svelte:boundary onerror={(err) => console.error('[PulseGrid UI boundary]', err)}>
+        {@render children()}
+        {#snippet failed(err, reset)}
+          <div class="page">
+            <EmptyState
+              tone="error"
+              title="视图渲染出现异常"
+              detail={err instanceof Error ? err.message : '页面组件初始化失败，请重试'}
+              action={{
+                label: '重新加载视图',
+                run: () => {
+                  invalidateCache();
+                  reset();
+                }
+              }}
+            />
+          </div>
+        {/snippet}
+      </svelte:boundary>
     </main>
 
     <InspectorDrawer />
   </div>
 </div>
 
-<CommandPalette totalItems={shellKpi?.items.total ?? null} />
+<CommandPalette totalItems={shellKpi?.items?.total ?? null} />
 
 <style>
   @layer components {

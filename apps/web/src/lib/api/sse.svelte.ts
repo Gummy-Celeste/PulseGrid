@@ -21,7 +21,13 @@ class StreamStore {
   start(): void {
     if (this.#es || typeof EventSource === 'undefined') return;
     this.status = 'connecting';
-    const es = new EventSource(`${API_BASE}/api/stream`);
+    let es: EventSource;
+    try {
+      es = new EventSource(`${API_BASE}/api/stream`);
+    } catch {
+      this.status = 'idle';
+      return;
+    }
     this.#es = es;
 
     if (!this.#unloadBound && typeof window !== 'undefined') {
