@@ -21,19 +21,19 @@ enabled = true
 # ── 非敏感环境变量 ────────────────────────────────────────────────────────
 [vars]
 ENVIRONMENT = "local"
-# 允许访问 API 的前端源（逗号分隔，支持 http://localhost:* 等端口/单级子域通配）。本地开发默认放行本地任意端口。
-CORS_ORIGINS = "http://localhost:*,http://127.0.0.1:*"
+# 允许访问 API 的前端源（逗号分隔）。本地开发默认放行 Vite dev / preview。
+CORS_ORIGINS = "http://localhost:5173,http://localhost:4173,http://127.0.0.1:5173,http://127.0.0.1:4173"
 # Ingestion 请求时间戳允许漂移（秒），防重放
 INGEST_MAX_SKEW_SECONDS = "300"
 # 单次批次最多条目数（受 Free Tier Worker 单请求 50 个子请求上限保护：每篇正文 1 次 R2 PUT）
 INGEST_MAX_ITEMS = "35"
-# KV 缓存软 TTL（秒）：写入新批次或管理操作会通过 epoch 立即秒级失效，长软 TTL 可确保日常访问 99% 边缘 KV 命中（<25ms）
-CACHE_TTL_HOT_BOARD = "1800"
-CACHE_TTL_KPI = "1800"
-# SSE 心跳与轮询参数（秒）。控制在单次请求 50 个子请求配额以内。
-SSE_HEARTBEAT_SECONDS = "20"
-SSE_POLL_SECONDS = "10"
-SSE_MAX_LIFETIME_SECONDS = "180"
+# KV 缓存 TTL（秒）
+CACHE_TTL_HOT_BOARD = "600"
+CACHE_TTL_KPI = "600"
+# SSE 心跳与轮询参数（秒）。Free Tier 单次 Worker 请求仅计 CPU 时间，轻量心跳可长时间保持。
+SSE_HEARTBEAT_SECONDS = "15"
+SSE_POLL_SECONDS = "4"
+SSE_MAX_LIFETIME_SECONDS = "300"
 # 功能开关（付费增强，默认关闭 → 自动降级到 Free Tier 路径）
 FEATURE_WORKERS_AI = "false"        # true → 告警事件调用 Workers AI 生成研判摘要，失败自动降级为规则摘要
 FEATURE_DURABLE_OBJECTS = "false"   # true → SSE 广播改走 Durable Object 扇出（跨 isolate 一致）
@@ -101,22 +101,17 @@ id = "00000000000000000000000000000000"
 [env.production]
 name = "pulsegrid-api"
 workers_dev = true
-routes = [
-  { pattern = "api.gummy.dpdns.org", custom_domain = true },
-  { pattern = "gummy.dpdns.org/api/*", zone_name = "gummy.dpdns.org" },
-  { pattern = "www.gummy.dpdns.org/api/*", zone_name = "gummy.dpdns.org" }
-]
 
 [env.production.vars]
 ENVIRONMENT = "production"
-CORS_ORIGINS = "https://gummy.dpdns.org,https://www.gummy.dpdns.org,https://pulsegrid-bkn.pages.dev,https://*.pulsegrid-bkn.pages.dev,http://localhost:*,http://127.0.0.1:*"
+CORS_ORIGINS = "https://gummy.dpdns.org,https://www.gummy.dpdns.org,https://pulsegrid-bkn.pages.dev,https://0f76eba3.pulsegrid-bkn.pages.dev"
 INGEST_MAX_SKEW_SECONDS = "300"
 INGEST_MAX_ITEMS = "35"
-CACHE_TTL_HOT_BOARD = "1800"
-CACHE_TTL_KPI = "1800"
-SSE_HEARTBEAT_SECONDS = "20"
-SSE_POLL_SECONDS = "10"
-SSE_MAX_LIFETIME_SECONDS = "180"
+CACHE_TTL_HOT_BOARD = "600"
+CACHE_TTL_KPI = "600"
+SSE_HEARTBEAT_SECONDS = "15"
+SSE_POLL_SECONDS = "4"
+SSE_MAX_LIFETIME_SECONDS = "300"
 FEATURE_WORKERS_AI = "false"
 FEATURE_DURABLE_OBJECTS = "false"
 FEATURE_QUEUES = "false"

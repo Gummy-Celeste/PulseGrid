@@ -197,7 +197,8 @@ export async function ingestBatch(
       db,
       (ph) =>
         `SELECT id, subject_type, subject_id, source_id, granularity, bucket_start, heat, rank
-         FROM heat_snapshots WHERE subject_id IN (${ph}) AND bucket_start >= ?`,
+         FROM heat_snapshots
+         WHERE subject_type IN ('item', 'topic') AND subject_id IN (${ph}) AND bucket_start >= ?`,
       snapSubjectIds,
       [minBucket],
       75

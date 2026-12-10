@@ -46,7 +46,7 @@ export async function attachSparks(db: D1Database, rows: NewsListRow[]): Promise
     db,
     (ph) =>
       `SELECT subject_id, bucket_start, heat FROM heat_snapshots
-       WHERE subject_type='item' AND granularity='hour' AND subject_id IN (${ph}) AND bucket_start >= ?
+       WHERE subject_type='item' AND subject_id IN (${ph}) AND +granularity='hour' AND bucket_start >= ?
        ORDER BY bucket_start ASC`,
     rows.map((r) => r.id),
     [since],

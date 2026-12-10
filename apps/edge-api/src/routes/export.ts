@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { notFound, ok, parseJson } from '../lib/http';
 import { parseParam, parseQuery } from '../lib/validate';
 import { all, chunk, first } from '../storage/d1';
+import { cached } from '../storage/kv';
 import { getObject, keys, objectHeaders } from '../storage/r2';
 import type { AppEnv } from '../types';
 
@@ -209,9 +210,10 @@ exportRoute.get('/top100', async (c) => {
  */
 exportRoute.get('/report', async (c) => {
   const q = parseQuery(c, reportQuery);
-  const db = c.env.DB;
+  const { value: report, state } = await cached(c.env, 'export:report', 600, async () => {
+    const db = c.env.DB;
 
-  const [core, bySource, byCategory, bySentiment, alertsBySev, alertsByType, runsAgg, topicsAgg] = await Promise.all([
+    const [core, bySource, byCategory, bySentiment, alertsBySev, alertsByType, runsAgg, topicsAgg] = await Promise.all([
     first<{
       total: number;
       with_summary: number;
@@ -290,7 +292,7 @@ exportRoute.get('/report', async (c) => {
   const estimatedContentBytes = Math.max(runsAgg?.bytes_content ?? 0, Math.round((core?.total_content_chars ?? 0) * 2.6));
   const rawBytes = runsAgg?.bytes_raw ?? 0;
 
-  const report = {
+  return {
     generated_at: new Date().toISOString(),
     volume: {
       total_items: total,
@@ -338,6 +340,8 @@ exportRoute.get('/report', async (c) => {
       avg_etl_ms_per_10k: runsAgg?.avg_etl_ms_per_10k ?? null
     }
   };
+  });
+  c.set('cacheState', state);
 
   const ts = new Date().toISOString().replace(/[:.]/g, '-');
 

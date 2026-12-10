@@ -5,7 +5,7 @@ import { decodeCursor, encodeCursor } from '../lib/cursor';
 import { parseBody, parseParam, parseQuery, SAFE_ID_RE } from '../lib/validate';
 import { alertPatch, alertsQuery } from '../schemas/query';
 import { all, first, nowIso } from '../storage/d1';
-import { bumpEpoch } from '../storage/kv';
+import { bumpEpoch, cached } from '../storage/kv';
 import type { AppEnv } from '../types';
 
 export const alerts = new Hono<AppEnv>();
@@ -36,24 +36,39 @@ const shape = (a: AlertRow) => ({ ...a, simulated: !!a.simulated });
 
 alerts.get('/', async (c) => {
   const q = parseQuery(c, alertsQuery);
-  const where: string[] = [];
-  const params: unknown[] = [];
-  if (q.status) { where.push('status = ?'); params.push(q.status); }
-  if (q.severity) { where.push('severity = ?'); params.push(q.severity); }
-  if (q.type) { where.push('type = ?'); params.push(q.type); }
-  if (q.simulated !== undefined) { where.push('simulated = ?'); params.push(q.simulated ? 1 : 0); }
-  const cur = decodeCursor<{ v: string; id: string }>(q.cursor);
-  if (cur) { where.push('(triggered_at < ? OR (triggered_at = ? AND id < ?))'); params.push(cur.v, cur.v, cur.id); }
+  const loader = async () => {
+    const where: string[] = [];
+    const params: unknown[] = [];
+    if (q.status) { where.push('status = ?'); params.push(q.status); }
+    if (q.severity) { where.push('severity = ?'); params.push(q.severity); }
+    if (q.type) { where.push('type = ?'); params.push(q.type); }
+    if (q.simulated !== undefined) { where.push('simulated = ?'); params.push(q.simulated ? 1 : 0); }
+    const cur = decodeCursor<{ v: string; id: string }>(q.cursor);
+    if (cur) { where.push('(triggered_at < ? OR (triggered_at = ? AND id < ?))'); params.push(cur.v, cur.v, cur.id); }
 
-  const rows = await all<AlertRow>(
-    c.env.DB,
-    `SELECT * FROM anomaly_alerts ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY triggered_at DESC, id DESC LIMIT ?`,
-    [...params, q.limit + 1]
-  );
-  const hasMore = rows.length > q.limit;
-  const page = hasMore ? rows.slice(0, q.limit) : rows;
-  const last = page.at(-1);
-  return ok(c, { items: page.map(shape) }, { next_cursor: hasMore && last ? encodeCursor({ v: last.triggered_at, id: last.id }) : null });
+    const rows = await all<AlertRow>(
+      c.env.DB,
+      `SELECT * FROM anomaly_alerts ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY triggered_at DESC, id DESC LIMIT ?`,
+      [...params, q.limit + 1]
+    );
+    const hasMore = rows.length > q.limit;
+    const page = hasMore ? rows.slice(0, q.limit) : rows;
+    const last = page.at(-1);
+    return {
+      items: page.map(shape),
+      next_cursor: hasMore && last ? encodeCursor({ v: last.triggered_at, id: last.id }) : null
+    };
+  };
+
+  if (!q.cursor) {
+    const key = `alerts:${q.status ?? '-'}:${q.severity ?? '-'}:${q.type ?? '-'}:${q.simulated === undefined ? '-' : q.simulated ? '1' : '0'}:${q.limit}`;
+    const { value, state } = await cached(c.env, key, 300, loader);
+    c.set('cacheState', state);
+    return ok(c, { items: value.items }, { next_cursor: value.next_cursor });
+  }
+
+  const value = await loader();
+  return ok(c, { items: value.items }, { next_cursor: value.next_cursor });
 });
 
 alerts.get('/:id', async (c) => {

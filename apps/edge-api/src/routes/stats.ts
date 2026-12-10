@@ -22,7 +22,7 @@ stats.get('/trends', async (c) => {
   const q = parseQuery(c, trendsQuery);
   const key = `stats:trends:${q.window}:${q.granularity}`;
 
-  const { value, state } = await cached(c.env, key, 45, async () => {
+  const { value, state } = await cached(c.env, key, 600, async () => {
     const db = c.env.DB;
     const ms = WINDOW_MS[q.window];
     const since = ms ? new Date(Date.now() - ms).toISOString() : '1970-01-01T00:00:00.000Z';
@@ -87,7 +87,7 @@ stats.get('/trends', async (c) => {
  * 供前端 `trend-analytics` 绘制话题×平台矩阵热力图与力导向聚类拓扑。
  */
 stats.get('/resonance', async (c) => {
-  const { value, state } = await cached(c.env, 'stats:resonance', 60, async () => {
+  const { value, state } = await cached(c.env, 'stats:resonance', 600, async () => {
     const db = c.env.DB;
     const [clusters, cells, cooccurrence] = await Promise.all([
       all<{
@@ -139,7 +139,7 @@ stats.get('/resonance', async (c) => {
  * GET /api/stats/facets — 数据湖多维分面统计（供 `corpus-explorer` 筛选栏零延迟展示各维度计数）
  */
 stats.get('/facets', async (c) => {
-  const { value, state } = await cached(c.env, 'stats:facets', 45, async () => {
+  const { value, state } = await cached(c.env, 'stats:facets', 600, async () => {
     const db = c.env.DB;
     const [bySource, byCategory, bySentiment, coverage] = await Promise.all([
       all<{ source_id: string; count: number; with_body: number }>(
