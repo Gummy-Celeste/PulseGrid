@@ -20,9 +20,7 @@ export class TrendAnalyticsStore {
     const t = this.trends;
     if (!t) return [];
     // 优先使用按真实发布时间分桶的完整多日多平台序列；若快照点更密集则采用快照序列
-    const pubSeries = t.published_series ?? [];
-    const snapSeries = t.snapshots ?? [];
-    const raw = pubSeries.length >= snapSeries.length ? pubSeries : snapSeries;
+    const raw = t.published_series.length >= t.snapshots.length ? t.published_series : t.snapshots;
     const bySource = new Map<string, Map<number, number>>();
     for (const row of raw) {
       const ms = Date.parse(row.bucket_start);
@@ -51,7 +49,7 @@ export class TrendAnalyticsStore {
   readonly chartMarkers = $derived.by<TrendMarker[]>(() => {
     const t = this.trends;
     if (!t) return [];
-    return (t.anomalies ?? [])
+    return t.anomalies
       .map((a) => ({
         id: a.id,
         t: Date.parse(a.triggered_at),

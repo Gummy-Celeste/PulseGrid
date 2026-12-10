@@ -68,20 +68,12 @@
   const categories = Object.entries(CATEGORY_LABEL) as [Category, string][];
 
   const activeAlertsTotal = $derived(
-    store.kpi?.alerts?.active
-      ? store.kpi.alerts.active.P1 + store.kpi.alerts.active.P2 + store.kpi.alerts.active.P3
-      : null
+    store.kpi ? store.kpi.alerts.active.P1 + store.kpi.alerts.active.P2 + store.kpi.alerts.active.P3 : null
   );
-  const lastIngestAt = $derived(store.kpi?.items?.last_ingest_at ?? null);
+  const lastIngestAt = $derived(store.kpi?.items.last_ingest_at ?? null);
   const ingestTimeFormat = new Intl.DateTimeFormat('zh-CN', {
     timeZone: 'Asia/Shanghai', dateStyle: 'medium', timeStyle: 'short'
   });
-  function formatIngestTime(iso: string | null): string | null {
-    if (!iso) return null;
-    const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? null : ingestTimeFormat.format(d);
-  }
-  const lastIngestLabel = $derived(formatIngestTime(lastIngestAt));
   const selectedItemId = $derived(inspector.open && inspector.subject?.kind === 'item' ? inspector.subject.id : null);
 </script>
 
@@ -90,7 +82,7 @@
     <div class="page-head__titles">
       <h1>实时热点脉冲</h1>
       <p class="text-xs text-3">
-        最近入库（北京时间）：{#if lastIngestAt && lastIngestLabel}<time datetime={lastIngestAt}>{lastIngestLabel}</time>{:else}暂无数据{/if}
+        最近入库（北京时间）：{#if lastIngestAt}<time datetime={lastIngestAt}>{ingestTimeFormat.format(new Date(lastIngestAt))}</time>{:else}暂无数据{/if}
       </p>
     </div>
 
