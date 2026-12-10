@@ -9,7 +9,30 @@ function normalizeApiBase(raw: string | undefined): string {
   return `${isLocal ? 'http' : 'https'}://${cleaned}`;
 }
 
-export const API_BASE: string = normalizeApiBase(import.meta.env.VITE_API_BASE as string | undefined);
+export const CONFIGURED_API_BASE: string = normalizeApiBase(import.meta.env.VITE_API_BASE as string | undefined);
+
+/**
+ * 国内直连加速与高可用多路策略：
+ *  · 当用户通过已挂载 `/api/*` 边缘路由的同源主域名（gummy.dpdns.org / www.gummy.dpdns.org）访问时，
+ *    优先走同源相对路径 `""`，直接复用加载页面时已成功建立的同一条 HTTP/2 / HTTP/3 TLS 连接，
+ *    规避跨子域二次 DNS 解析与国内网络新建 TLS 握手命中慢速 Anycast 节点的超时风险，同时省去 CORS 预检；
+ *  · 若同源路径因任何原因不可用或返回非 JSON，自动无缝回退至独立 API 子域 `https://api.gummy.dpdns.org`；
+ *  · 在 `.pages.dev` 预览域下则直接请求 `CONFIGURED_API_BASE`（`https://api.gummy.dpdns.org`）。
+ */
+function isSameOriginApiHost(): boolean {
+  if (typeof window === 'undefined') return false;
+  const h = window.location.hostname.toLowerCase();
+  return h === 'gummy.dpdns.org' || h === 'www.gummy.dpdns.org';
+}
+
+export const API_BASE: string = isSameOriginApiHost() ? '' : CONFIGURED_API_BASE;
+
+function candidateBases(): string[] {
+  if (API_BASE === '' && CONFIGURED_API_BASE && CONFIGURED_API_BASE !== '') {
+    return ['', CONFIGURED_API_BASE];
+  }
+  return [API_BASE];
+}
 
 export class ApiRequestError extends Error {
   constructor(
@@ -171,20 +194,45 @@ function isTransientStatus(status: number): boolean {
   return status === 500 || status === 502 || status === 503 || status === 504;
 }
 
-async function fetchWithRetry(url: string, init: RequestInit, retries = 2): Promise<Response> {
+const ATTEMPT_TIMEOUT_MS = 6_500;
+
+async function fetchOnceWithTimeout(url: string, init: RequestInit): Promise<Response> {
+  if (init.signal) return fetch(url, init);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ATTEMPT_TIMEOUT_MS);
+  try {
+    return await fetch(url, { ...init, signal: ctrl.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchWithRetry(path: string, init: RequestInit, retries = 2): Promise<Response> {
+  const bases = candidateBases();
   let lastErr: unknown;
-  for (let attempt = 0; attempt <= retries; attempt++) {
-    try {
-      const res = await fetch(url, init);
-      if (!res.ok && isTransientStatus(res.status) && attempt < retries && !init.signal?.aborted) {
-        await new Promise((r) => setTimeout(r, 120 * (attempt + 1)));
-        continue;
+  for (let bIdx = 0; bIdx < bases.length; bIdx++) {
+    const base = bases[bIdx]!;
+    const maxTries = bIdx === 0 ? retries : 1;
+    for (let attempt = 0; attempt <= maxTries; attempt++) {
+      try {
+        const res = await fetchOnceWithTimeout(`${base}${path}`, init);
+        // 若主路径意外落入静态 HTML 回退，且存在独立 API 子域备选，立即切流至独立 API 域
+        const acceptJson = (init.headers as Record<string, string> | undefined)?.accept?.includes('application/json');
+        if (acceptJson && res.ok && !isJsonResponse(res) && bIdx + 1 < bases.length) {
+          break;
+        }
+        if (!res.ok && isTransientStatus(res.status) && attempt < maxTries && !init.signal?.aborted) {
+          await new Promise((r) => setTimeout(r, 150 * (attempt + 1)));
+          continue;
+        }
+        return res;
+      } catch (err) {
+        lastErr = err;
+        if (init.signal?.aborted) throw err;
+        if (attempt < maxTries) {
+          await new Promise((r) => setTimeout(r, 150 * (attempt + 1)));
+        }
       }
-      return res;
-    } catch (err) {
-      lastErr = err;
-      if (init.signal?.aborted || attempt >= retries) throw err;
-      await new Promise((r) => setTimeout(r, 120 * (attempt + 1)));
     }
   }
   throw lastErr instanceof Error ? lastErr : new Error('网络连接失败');
@@ -206,7 +254,7 @@ export async function apiGet<T>(path: string, opts: GetOptions = {}): Promise<En
   if (existing && !opts.signal) return existing as Promise<Envelope<T>>;
 
   const task = (async () => {
-    const res = await fetchWithRetry(`${API_BASE}${path}`, {
+    const res = await fetchWithRetry(path, {
       signal: opts.signal,
       headers: { accept: 'application/json' }
     });
@@ -237,22 +285,26 @@ export async function apiGet<T>(path: string, opts: GetOptions = {}): Promise<En
 }
 
 export async function apiText(path: string, signal?: AbortSignal): Promise<string> {
-  const res = await fetchWithRetry(`${API_BASE}${path}`, { signal });
+  const res = await fetchWithRetry(path, { signal });
   if (!res.ok) throw await parseError(res);
   return res.text();
 }
 
 async function authed<T>(method: string, path: string, body?: unknown, token?: string | null): Promise<T> {
   const t = token ?? tokenProvider();
-  const res = await fetch(`${API_BASE}${path}`, {
-    method,
-    headers: {
-      accept: 'application/json',
-      ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
-      ...(t ? { authorization: `Bearer ${t}` } : {})
+  const res = await fetchWithRetry(
+    path,
+    {
+      method,
+      headers: {
+        accept: 'application/json',
+        ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+        ...(t ? { authorization: `Bearer ${t}` } : {})
+      },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {})
     },
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {})
-  });
+    1
+  );
   if (!res.ok) throw await parseError(res);
   const json = await readJsonPayload<T>(res);
   return json.data;

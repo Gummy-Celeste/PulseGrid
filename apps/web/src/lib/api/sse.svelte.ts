@@ -3,7 +3,7 @@
  *  · 仅接收“信号”（heat_update / alert / crawl_run），不接收数据体 → 由各模块决定何时、如何合入视图
  *  · 页面卸载或 HMR 热更新时主动关闭底层连接，严防半开长连接占用浏览器同源连接池
  */
-import { API_BASE, invalidateCache } from './client';
+import { API_BASE, CONFIGURED_API_BASE, invalidateCache } from './client';
 import type { SseSignal } from './types';
 
 type Handler<T extends SseSignal['type']> = (e: Extract<SseSignal, { type: T }>) => void;
@@ -17,13 +17,16 @@ class StreamStore {
   #es: EventSource | null = null;
   #handlers = new Map<string, Set<AnyHandler>>();
   #unloadBound = false;
+  #usingFallback = false;
 
-  start(): void {
+  start(useFallback = false): void {
     if (this.#es || typeof EventSource === 'undefined') return;
+    this.#usingFallback = useFallback;
+    const base = useFallback && CONFIGURED_API_BASE ? CONFIGURED_API_BASE : API_BASE;
     this.status = 'connecting';
     let es: EventSource;
     try {
-      es = new EventSource(`${API_BASE}/api/stream`);
+      es = new EventSource(`${base}/api/stream`);
     } catch {
       this.status = 'idle';
       return;
@@ -40,7 +43,16 @@ class StreamStore {
       this.status = 'live';
     };
     es.onerror = () => {
-      this.status = es.readyState === EventSource.CLOSED ? 'idle' : 'reconnecting';
+      if (es.readyState === EventSource.CLOSED) {
+        this.#es = null;
+        if (!this.#usingFallback && API_BASE === '' && CONFIGURED_API_BASE) {
+          this.start(true);
+          return;
+        }
+        this.status = 'idle';
+      } else {
+        this.status = 'reconnecting';
+      }
     };
 
     for (const type of ['hello', 'heat_update', 'alert', 'crawl_run', 'ping'] as const) {

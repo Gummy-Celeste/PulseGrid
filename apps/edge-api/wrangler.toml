@@ -101,7 +101,11 @@ id = "00000000000000000000000000000000"
 [env.production]
 name = "pulsegrid-api"
 workers_dev = true
-routes = [{ pattern = "api.gummy.dpdns.org", custom_domain = true }]
+routes = [
+  { pattern = "api.gummy.dpdns.org", custom_domain = true },
+  { pattern = "gummy.dpdns.org/api/*", zone_name = "gummy.dpdns.org" },
+  { pattern = "www.gummy.dpdns.org/api/*", zone_name = "gummy.dpdns.org" }
+]
 
 [env.production.vars]
 ENVIRONMENT = "production"
