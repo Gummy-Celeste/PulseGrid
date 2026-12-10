@@ -27,8 +27,11 @@ function isSameOriginApiHost(): boolean {
 
 export const API_BASE: string = isSameOriginApiHost() ? '' : CONFIGURED_API_BASE;
 
+let preferredBase: string | null = null;
+
 function candidateBases(): string[] {
   if (API_BASE === '' && CONFIGURED_API_BASE && CONFIGURED_API_BASE !== '') {
+    if (preferredBase === CONFIGURED_API_BASE) return [CONFIGURED_API_BASE, ''];
     return ['', CONFIGURED_API_BASE];
   }
   return [API_BASE];
@@ -194,7 +197,8 @@ function isTransientStatus(status: number): boolean {
   return status === 500 || status === 502 || status === 503 || status === 504;
 }
 
-const ATTEMPT_TIMEOUT_MS = 6_500;
+// 兼顾国内移动蜂窝网 / 跨网冷启动传输耗时，单次尝试留足 15s，防止弱网下载中途被过早 abort
+const ATTEMPT_TIMEOUT_MS = 15_000;
 
 async function fetchOnceWithTimeout(url: string, init: RequestInit): Promise<Response> {
   if (init.signal) return fetch(url, init);
@@ -202,6 +206,11 @@ async function fetchOnceWithTimeout(url: string, init: RequestInit): Promise<Res
   const timer = setTimeout(() => ctrl.abort(), ATTEMPT_TIMEOUT_MS);
   try {
     return await fetch(url, { ...init, signal: ctrl.signal });
+  } catch (err) {
+    if (ctrl.signal.aborted) {
+      throw new ApiRequestError(0, 'REQUEST_TIMEOUT', '数据服务连接超时，请点击重试');
+    }
+    throw err;
   } finally {
     clearTimeout(timer);
   }
@@ -222,15 +231,16 @@ async function fetchWithRetry(path: string, init: RequestInit, retries = 2): Pro
           break;
         }
         if (!res.ok && isTransientStatus(res.status) && attempt < maxTries && !init.signal?.aborted) {
-          await new Promise((r) => setTimeout(r, 150 * (attempt + 1)));
+          await new Promise((r) => setTimeout(r, 200 * (attempt + 1)));
           continue;
         }
+        preferredBase = base;
         return res;
       } catch (err) {
         lastErr = err;
         if (init.signal?.aborted) throw err;
         if (attempt < maxTries) {
-          await new Promise((r) => setTimeout(r, 150 * (attempt + 1)));
+          await new Promise((r) => setTimeout(r, 200 * (attempt + 1)));
         }
       }
     }

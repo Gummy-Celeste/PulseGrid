@@ -33,9 +33,9 @@ stream.get('/', async (c) => {
   const lastIdHeader = c.req.header('last-event-id') ?? c.req.query('last_event_id');
   const requestedLastId = lastIdHeader && /^\d+$/.test(lastIdHeader) ? Number(lastIdHeader) : null;
 
-  const heartbeatMs = Math.max(2000, Number(c.env.SSE_HEARTBEAT_SECONDS || '15') * 1000);
-  const pollMs = Math.max(500, Number(c.env.SSE_POLL_SECONDS || '4') * 1000);
-  const maxLifetimeMs = Math.max(5000, Number(c.env.SSE_MAX_LIFETIME_SECONDS || '300') * 1000);
+  const heartbeatMs = Math.max(2000, Number(c.env.SSE_HEARTBEAT_SECONDS || '20') * 1000);
+  const pollMs = Math.max(1000, Number(c.env.SSE_POLL_SECONDS || '10') * 1000);
+  const maxLifetimeMs = Math.max(5000, Number(c.env.SSE_MAX_LIFETIME_SECONDS || '180') * 1000);
 
   const clientId = crypto.randomUUID().slice(0, 12);
   const abortSignal = c.req.raw.signal;
@@ -69,7 +69,7 @@ stream.get('/', async (c) => {
       };
 
       // 1) 重连间隔建议 + hello 握手帧
-      safeEnqueue(encoder.encode('retry: 3000\n\n'));
+      safeEnqueue(encoder.encode('retry: 6000\n\n'));
       safeEnqueue(
         formatSseFrame({
           type: 'hello',
@@ -93,11 +93,13 @@ stream.get('/', async (c) => {
 
       if (once) return finish();
 
-      // 3) 长连接循环：同进程唤醒 + KV 轮询 + 定时心跳
+      // 3) 长连接循环：同进程唤醒 + KV 轮询 + 定时心跳（严格限制单连接 KV 子请求次数 ≤ 35，规避 Free Tier 50 次上限）
       const deadline = Date.now() + maxLifetimeMs;
       let lastPingAt = Date.now();
+      let pollCount = 0;
+      const maxPolls = 35;
 
-      while (!closed && !abortSignal.aborted && Date.now() < deadline) {
+      while (!closed && !abortSignal.aborted && Date.now() < deadline && pollCount < maxPolls) {
         const now = Date.now();
         const untilPing = Math.max(200, heartbeatMs - (now - lastPingAt));
         const waitMs = Math.min(pollMs, untilPing, Math.max(200, deadline - now));
@@ -106,6 +108,7 @@ stream.get('/', async (c) => {
         if (closed || abortSignal.aborted) break;
 
         try {
+          pollCount++;
           const st = await readState(c.env);
           if (st.seq > cursorSeq) {
             for (const ev of st.events) {
@@ -136,12 +139,13 @@ stream.get('/', async (c) => {
     }
   });
 
+  // 注意：严禁在此手动添加 `connection: keep-alive` —— HTTP/2 & HTTP/3 (RFC 9113 §8.2.2) 严禁出现 Connection 头，
+  // 否则 Safari / WebKit 及严格 HTTP/2 客户端会直接抛出 ERR_HTTP2_PROTOCOL_ERROR 并中断同源并发 API 请求。
   return new Response(body, {
     status: 200,
     headers: {
       'content-type': 'text/event-stream; charset=utf-8',
       'cache-control': 'no-cache, no-transform',
-      connection: 'keep-alive',
       'x-accel-buffering': 'no'
     }
   });

@@ -27,13 +27,13 @@ CORS_ORIGINS = "http://localhost:*,http://127.0.0.1:*"
 INGEST_MAX_SKEW_SECONDS = "300"
 # 单次批次最多条目数（受 Free Tier Worker 单请求 50 个子请求上限保护：每篇正文 1 次 R2 PUT）
 INGEST_MAX_ITEMS = "35"
-# KV 缓存 TTL（秒）
-CACHE_TTL_HOT_BOARD = "30"
-CACHE_TTL_KPI = "60"
-# SSE 心跳与轮询参数（秒）。Free Tier 单次 Worker 请求仅计 CPU 时间，轻量心跳可长时间保持。
-SSE_HEARTBEAT_SECONDS = "15"
-SSE_POLL_SECONDS = "4"
-SSE_MAX_LIFETIME_SECONDS = "300"
+# KV 缓存软 TTL（秒）：写入新批次或管理操作会通过 epoch 立即秒级失效，长软 TTL 可确保日常访问 99% 边缘 KV 命中（<25ms）
+CACHE_TTL_HOT_BOARD = "1800"
+CACHE_TTL_KPI = "1800"
+# SSE 心跳与轮询参数（秒）。控制在单次请求 50 个子请求配额以内。
+SSE_HEARTBEAT_SECONDS = "20"
+SSE_POLL_SECONDS = "10"
+SSE_MAX_LIFETIME_SECONDS = "180"
 # 功能开关（付费增强，默认关闭 → 自动降级到 Free Tier 路径）
 FEATURE_WORKERS_AI = "false"        # true → 告警事件调用 Workers AI 生成研判摘要，失败自动降级为规则摘要
 FEATURE_DURABLE_OBJECTS = "false"   # true → SSE 广播改走 Durable Object 扇出（跨 isolate 一致）
@@ -112,11 +112,11 @@ ENVIRONMENT = "production"
 CORS_ORIGINS = "https://gummy.dpdns.org,https://www.gummy.dpdns.org,https://pulsegrid-bkn.pages.dev,https://*.pulsegrid-bkn.pages.dev,http://localhost:*,http://127.0.0.1:*"
 INGEST_MAX_SKEW_SECONDS = "300"
 INGEST_MAX_ITEMS = "35"
-CACHE_TTL_HOT_BOARD = "30"
-CACHE_TTL_KPI = "60"
-SSE_HEARTBEAT_SECONDS = "15"
-SSE_POLL_SECONDS = "4"
-SSE_MAX_LIFETIME_SECONDS = "300"
+CACHE_TTL_HOT_BOARD = "1800"
+CACHE_TTL_KPI = "1800"
+SSE_HEARTBEAT_SECONDS = "20"
+SSE_POLL_SECONDS = "10"
+SSE_MAX_LIFETIME_SECONDS = "180"
 FEATURE_WORKERS_AI = "false"
 FEATURE_DURABLE_OBJECTS = "false"
 FEATURE_QUEUES = "false"

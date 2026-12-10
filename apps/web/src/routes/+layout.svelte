@@ -50,11 +50,15 @@
     isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
     const cleanTheme = theme.init();
     void session.restore();
-    void refreshShellKpi();
-    stream.start();
+    // 优先保障首屏核心 JSON 数据（KPI + 当前页主列表）独占带宽加载，待首屏完成后再延迟开启轻量 SSE 信号流
+    let sseTimer: ReturnType<typeof setTimeout> | null = null;
+    void refreshShellKpi().finally(() => {
+      sseTimer = setTimeout(() => stream.start(), 1_500);
+    });
     const offAlert = stream.on('alert', () => void refreshShellKpi(true));
     const offHeat = stream.on('heat_update', () => void refreshShellKpi(true));
     return () => {
+      if (sseTimer) clearTimeout(sseTimer);
       offAlert();
       offHeat();
       stream.stop();
